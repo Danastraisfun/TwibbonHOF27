@@ -252,11 +252,11 @@ button {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(17px, 1.45vw, 22px);
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1.12;
   letter-spacing: 0.025em;
   color: var(--hof-cream-gold);
-  -webkit-text-stroke: 4px var(--hof-maroon);
+  -webkit-text-stroke: 5px var(--hof-maroon);
   paint-order: stroke fill;
   text-shadow:
     0 0 2px var(--hof-gold),
@@ -2422,8 +2422,8 @@ button {
 
   .topbar__brand {
     flex-wrap: nowrap;
-    width: auto;
-    flex: 1 1 auto;
+    width: 100%;
+    justify-content: center;
     min-width: 0;
     gap: 0;
   }
@@ -2437,13 +2437,17 @@ button {
   .topbar__title-group {
     order: unset;
     flex-basis: auto;
-    text-align: left;
+    text-align: center;
     padding-top: 0;
+    padding-inline: 36px;
     min-width: 0;
   }
 
   .topbar__actions {
-    position: static;
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
     flex-shrink: 0;
   }
 
@@ -2457,8 +2461,9 @@ button {
   }
 
   .hero__title {
-    font-size: clamp(13.5px, 3.8vw, 17px);
-    -webkit-text-stroke: 2.5px var(--hof-maroon);
+    font-size: clamp(13px, 3.6vw, 16px);
+    font-weight: 700;
+    -webkit-text-stroke: 3.8px var(--hof-maroon);
     white-space: nowrap;
   }
 
