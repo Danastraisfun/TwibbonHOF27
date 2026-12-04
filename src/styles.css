@@ -1662,14 +1662,14 @@ button {
 .stage-badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 11px;
+  padding: 3px 9px;
   border-radius: var(--radius-pill);
   background: var(--hof-green);
   color: var(--hof-cream-gold);
-  font-family: var(--font-brand);
-  font-size: 11px;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -2412,41 +2412,39 @@ button {
 
   .topbar__inner {
     position: relative;
-    padding: 6px 12px 7px;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    min-height: 0;
+    padding: 7px 12px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
   }
 
   .topbar__brand {
-    flex-wrap: wrap;
-    width: 100%;
-    gap: 4px 8px;
+    flex-wrap: nowrap;
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 0;
   }
 
-  .topbar__logo--fifgroup {
-    display: none;
-  }
-
-  .topbar__logo--danastra {
-    height: 18px;
-  }
-
+  .topbar__logo--fifgroup,
+  .topbar__logo--danastra,
   .topbar__sep {
     display: none;
   }
 
   .topbar__title-group {
-    order: 3;
-    flex-basis: 100%;
-    text-align: center;
-    padding-top: 1px;
+    order: unset;
+    flex-basis: auto;
+    text-align: left;
+    padding-top: 0;
+    min-width: 0;
   }
 
   .topbar__actions {
-    position: absolute;
-    top: 5px;
-    right: 12px;
+    position: static;
+    flex-shrink: 0;
   }
 
   .topbar__help-btn,
@@ -2459,7 +2457,7 @@ button {
   }
 
   .hero__title {
-    font-size: clamp(12.5px, 3.5vw, 15px);
+    font-size: clamp(13.5px, 3.8vw, 17px);
     -webkit-text-stroke: 2.5px var(--hof-maroon);
     white-space: nowrap;
   }
@@ -2688,11 +2686,14 @@ button {
   }
 
   .editor-stage-col {
-    max-width: 260px;
+    max-width: 300px;
   }
 
   .stage-card {
-    padding: 8px 10px;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    padding: 7px 9px;
     border-radius: 14px;
   }
 
@@ -2701,7 +2702,7 @@ button {
   }
 
   .canvas-stage {
-    width: min(100%, calc(40dvh * 9 / 16));
+    width: min(72vw, calc(48dvh * 9 / 16));
     height: auto;
     max-height: none;
     aspect-ratio: 9 / 16;
