@@ -2234,9 +2234,16 @@ button {
   }
 
   .topbar__inner {
-    padding: 9px 16px;
+    position: relative;
+    padding: 8px 14px 10px;
     flex-wrap: wrap;
-    gap: 8px 12px;
+    gap: 6px 10px;
+  }
+
+  .topbar__brand {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 6px 10px;
   }
 
   .topbar__logo--fifgroup {
@@ -2255,10 +2262,18 @@ button {
     order: 3;
     flex-basis: 100%;
     text-align: center;
+    padding-top: 2px;
+  }
+
+  .topbar__actions {
+    position: absolute;
+    top: 6px;
+    right: 14px;
   }
 
   .hero__title {
-    font-size: clamp(15px, 3.8vw, 18px);
+    font-size: clamp(13.5px, 3.7vw, 17px);
+    white-space: nowrap;
   }
 
   .studio-body {
@@ -2301,7 +2316,7 @@ button {
 /* Mobile (≤ 640px — including 390×844) */
 @media (max-width: 640px) {
   .topbar__inner {
-    padding: 8px 14px;
+    padding: 8px 14px 10px;
   }
 
   .topbar__ig-pill {
@@ -2309,18 +2324,19 @@ button {
   }
 
   .topbar__help-btn {
+    width: 32px;
+    height: 32px;
     min-height: 32px;
-    padding: 4px 10px;
-    font-size: 12px;
+    padding: 0;
   }
 
   .hero__title {
-    font-size: clamp(15px, 4vw, 18px);
-    -webkit-text-stroke: 3.5px var(--hof-maroon);
+    font-size: clamp(13px, 3.6vw, 16px);
+    -webkit-text-stroke: 3px var(--hof-maroon);
   }
 
   .studio-workspace {
-    padding: 12px 14px 20px;
+    padding: 10px 12px 20px;
   }
 
   .workspace-decor__cloud-left,
@@ -2329,93 +2345,115 @@ button {
     display: none;
   }
 
-  /* Compact mobile stepper */
+  /* Sleek 1-line mobile stepper */
+  .stepper-wrap {
+    margin-bottom: 12px;
+  }
+
   .stepper {
     padding: 4px 6px;
-    gap: 4px;
+    gap: 2px;
+    width: 100%;
+    justify-content: space-between;
     border-radius: 14px;
   }
 
   .stepper__btn {
-    padding: 6px 8px;
+    padding: 5px 6px;
     gap: 5px;
-    font-size: 12px;
-    min-height: 38px;
+    font-size: 11px;
+    min-height: 34px;
   }
 
   .stepper__indicator {
-    width: 22px;
-    height: 22px;
-    font-size: 11px;
+    width: 20px;
+    height: 20px;
+    font-size: 10.5px;
   }
 
   .stepper__label {
-    white-space: normal;
-    line-height: 1.15;
-    text-align: left;
+    white-space: nowrap;
+    line-height: 1.1;
   }
 
   .stepper__chevron {
-    font-size: 15px;
+    font-size: 13px;
+  }
+
+  .section-intro {
+    margin-bottom: 12px;
   }
 
   .section-intro__title {
-    font-size: 22px;
+    font-size: 20px;
   }
 
   .section-intro__subtitle {
-    font-size: 14px;
+    font-size: 13px;
   }
 
-  /* 3-column mobile frame grid */
+  /* Spacious 2-column + centered 3rd mobile frame grid */
   .frame-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
     width: 100%;
+    max-width: 380px;
+    margin-inline: auto;
   }
 
   .frame-card {
     width: 100%;
-    padding: 6px;
-    border-radius: 12px;
+    padding: 7px;
+    border-radius: 14px;
+  }
+
+  .frame-card:nth-child(3) {
+    grid-column: 1 / -1;
+    width: calc(50% - 6px);
+    justify-self: center;
   }
 
   .frame-card__media {
-    border-radius: 8px;
+    border-radius: 9px;
   }
 
   .frame-card__footer {
     margin-top: 7px;
-    gap: 5px;
+    gap: 6px;
   }
 
   .frame-card__radio {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
   }
 
   .frame-card.is-selected .frame-card__radio::after {
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
   }
 
   .frame-card__label {
-    font-size: 11px;
+    font-size: 12.5px;
   }
 
   .frame-card__check {
     width: 22px;
     height: 22px;
-    top: 5px;
-    right: 5px;
+    top: 6px;
+    right: 6px;
   }
 
   .frame-card__zoom-btn {
-    width: 30px;
-    height: 30px;
-    bottom: 5px;
-    right: 5px;
+    width: 26px;
+    height: 26px;
+    bottom: 6px;
+    right: 6px;
+  }
+
+  .frame-card__zoom-btn svg {
+    width: 14px;
+    height: 14px;
   }
 
   .select-actions .btn--lg {
@@ -2423,7 +2461,11 @@ button {
   }
 
   .editor-stage-col {
-    max-width: 268px;
+    max-width: 244px;
+  }
+
+  .canvas-stage {
+    max-height: 46dvh;
   }
 
   .adjust-grid {
@@ -2468,8 +2510,9 @@ button {
   }
 
   .mention-card {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
   }
 }
 
