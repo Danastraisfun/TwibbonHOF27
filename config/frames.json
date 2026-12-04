@@ -1,0 +1,26 @@
+[
+  {
+    "id": "frame-01",
+    "label": "Frame 1",
+    "src": "./assets/frames/frame-01.png",
+    "width": 1080,
+    "height": 1920,
+    "enabled": true
+  },
+  {
+    "id": "frame-02",
+    "label": "Frame 2",
+    "src": "./assets/frames/frame-02.png",
+    "width": 1080,
+    "height": 1920,
+    "enabled": true
+  },
+  {
+    "id": "frame-03",
+    "label": "Frame 3",
+    "src": "./assets/frames/frame-03.png",
+    "width": 1080,
+    "height": 1920,
+    "enabled": true
+  }
+]
