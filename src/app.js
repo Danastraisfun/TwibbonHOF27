@@ -649,7 +649,7 @@ function onEnterEditStep() {
   const frame = getSelectedFrame();
   if (!frame) return;
 
-  dom.editorFrameLabel.textContent = frame.label;
+  dom.editorFrameLabel.textContent = frame.label.replace(/^Frame\s*/i, 'F');
   dom.exportError.hidden = true;
   dom.uploadError.hidden = true;
 
