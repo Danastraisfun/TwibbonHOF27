@@ -2800,6 +2800,8 @@ function bindEvents() {
   dom.cameraDialog.addEventListener('cancel', () => stopCameraStream());
   dom.cameraSwitchBtn.addEventListener('click', () => {
     cameraFacingMode = cameraFacingMode === 'user' ? 'environment' : 'user';
+    dom.cameraSwitchBtn.textContent =
+      cameraFacingMode === 'user' ? 'Kamera Belakang' : 'Kamera Depan';
     startCameraStream();
   });
   dom.cameraCaptureBtn.addEventListener('click', captureFromCamera);
