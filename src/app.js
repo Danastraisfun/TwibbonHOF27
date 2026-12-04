@@ -22,6 +22,7 @@ import {
   renderCollageComposition,
   checkPhotoCoverage,
   exportCompositionPng,
+  exportCompositionPngSync,
 } from './canvas-engine.js';
 
 const INSTAGRAM_HANDLE = '@dgc.isfun';
@@ -1527,7 +1528,19 @@ function handleStageKeydown(event) {
   }
 }
 
-/* Trigger Browser Download for a PNG Blob URL */
+/* Trigger Browser Download for a PNG Blob URL (with iOS WKWebView Share-to-Save fallback) */
+function isIOSDevice() {
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+function isIOSSafariBrowser() {
+  const ua = navigator.userAgent;
+  return isIOSDevice() && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|Instagram|FBAN|FBAV|Line/i.test(ua);
+}
+
 function triggerDownload(objectUrl, filename) {
   const link = document.createElement('a');
   link.href = objectUrl;
@@ -1547,11 +1560,14 @@ async function handleExportAndDownload() {
   setBusy(true, 'Menyiapkan Twibbon HD...');
 
   try {
-    const blob = await exportCompositionPng(
-      isCollageFrame() ? state.collageSlots : state.photo,
-      frame.image,
-      state.transform,
-    );
+    const source = isCollageFrame() ? state.collageSlots : state.photo;
+    let blob;
+    try {
+      // Synchronous export keeps iOS user gesture alive for direct download
+      blob = exportCompositionPngSync(source, frame.image, state.transform);
+    } catch {
+      blob = await exportCompositionPng(source, frame.image, state.transform);
+    }
     revokeOutput();
 
     const safeFrameId = frame.id.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -1562,7 +1578,27 @@ async function handleExportAndDownload() {
     state.outputUrl = objectUrl;
     state.outputFilename = filename;
 
-    // Initiate download, then proceed to Step 03
+    // On iOS Chrome / In-App Browsers where <a download> on blob: is ignored by WKWebView,
+    // invoke native Share Sheet ("Save Image") synchronously while gesture is active.
+    if (isIOSDevice() && !isIOSSafariBrowser() && typeof navigator.share === 'function' && typeof File === 'function') {
+      try {
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          setBusy(false);
+          goToStep('share');
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          setBusy(false);
+          goToStep('share');
+          return;
+        }
+      }
+    }
+
+    // Standard download for Desktop, Android, and iOS Safari
     triggerDownload(objectUrl, filename);
     setBusy(false);
     goToStep('share');

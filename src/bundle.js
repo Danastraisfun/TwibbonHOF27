@@ -271,6 +271,47 @@ function checkPhotoCoverage(photo, maskPoints, transform) {
   };
 }
 
+function dataUrlToBlob(dataUrl) {
+  const parts = dataUrl.split(',');
+  const mimeMatch = parts[0].match(/:(.*?);/);
+  const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+  const binStr = atob(parts[1]);
+  const len = binStr.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i += 1) {
+    bytes[i] = binStr.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+
+/**
+ * Synchronous PNG Blob export (preserves iOS Safari/Chrome user-gesture activation).
+ */
+function exportCompositionPngSync(photoOrSlots, frameImage, transform) {
+  const exportCanvas = document.createElement('canvas');
+  exportCanvas.width = CANVAS_WIDTH;
+  exportCanvas.height = CANVAS_HEIGHT;
+  const ctx = exportCanvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Gagal membuat canvas ekspor.');
+  }
+
+  if (Array.isArray(photoOrSlots)) {
+    renderCollageComposition(ctx, photoOrSlots, frameImage, -1, false);
+  } else {
+    renderComposition(ctx, photoOrSlots, frameImage, transform);
+  }
+
+  const dataUrl = exportCanvas.toDataURL('image/png');
+  exportCanvas.width = 0;
+  exportCanvas.height = 0;
+  const blob = dataUrlToBlob(dataUrl);
+  if (!blob || blob.size === 0) {
+    throw new Error('Twibbon belum berhasil disiapkan. Coba unduh kembali.');
+  }
+  return blob;
+}
+
 /**
  * Render final 1080 × 1920 PNG Blob on an isolated offscreen export canvas.
  */
@@ -2370,7 +2411,19 @@ function handleStageKeydown(event) {
   }
 }
 
-/* Trigger Browser Download for a PNG Blob URL */
+/* Trigger Browser Download for a PNG Blob URL (with iOS WKWebView Share-to-Save fallback) */
+function isIOSDevice() {
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+function isIOSSafariBrowser() {
+  const ua = navigator.userAgent;
+  return isIOSDevice() && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|Instagram|FBAN|FBAV|Line/i.test(ua);
+}
+
 function triggerDownload(objectUrl, filename) {
   const link = document.createElement('a');
   link.href = objectUrl;
@@ -2390,11 +2443,14 @@ async function handleExportAndDownload() {
   setBusy(true, 'Menyiapkan Twibbon HD...');
 
   try {
-    const blob = await exportCompositionPng(
-      isCollageFrame() ? state.collageSlots : state.photo,
-      frame.image,
-      state.transform,
-    );
+    const source = isCollageFrame() ? state.collageSlots : state.photo;
+    let blob;
+    try {
+      // Synchronous export keeps iOS user gesture alive for direct download
+      blob = exportCompositionPngSync(source, frame.image, state.transform);
+    } catch {
+      blob = await exportCompositionPng(source, frame.image, state.transform);
+    }
     revokeOutput();
 
     const safeFrameId = frame.id.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -2405,7 +2461,27 @@ async function handleExportAndDownload() {
     state.outputUrl = objectUrl;
     state.outputFilename = filename;
 
-    // Initiate download, then proceed to Step 03
+    // On iOS Chrome / In-App Browsers where <a download> on blob: is ignored by WKWebView,
+    // invoke native Share Sheet ("Save Image") synchronously while gesture is active.
+    if (isIOSDevice() && !isIOSSafariBrowser() && typeof navigator.share === 'function' && typeof File === 'function') {
+      try {
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          setBusy(false);
+          goToStep('share');
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          setBusy(false);
+          goToStep('share');
+          return;
+        }
+      }
+    }
+
+    // Standard download for Desktop, Android, and iOS Safari
     triggerDownload(objectUrl, filename);
     setBusy(false);
     goToStep('share');

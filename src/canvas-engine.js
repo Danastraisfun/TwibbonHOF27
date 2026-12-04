@@ -265,6 +265,47 @@ export function checkPhotoCoverage(photo, maskPoints, transform) {
   };
 }
 
+function dataUrlToBlob(dataUrl) {
+  const parts = dataUrl.split(',');
+  const mimeMatch = parts[0].match(/:(.*?);/);
+  const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+  const binStr = atob(parts[1]);
+  const len = binStr.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i += 1) {
+    bytes[i] = binStr.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+
+/**
+ * Synchronous PNG Blob export (preserves iOS Safari/Chrome user-gesture activation).
+ */
+export function exportCompositionPngSync(photoOrSlots, frameImage, transform) {
+  const exportCanvas = document.createElement('canvas');
+  exportCanvas.width = CANVAS_WIDTH;
+  exportCanvas.height = CANVAS_HEIGHT;
+  const ctx = exportCanvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Gagal membuat canvas ekspor.');
+  }
+
+  if (Array.isArray(photoOrSlots)) {
+    renderCollageComposition(ctx, photoOrSlots, frameImage, -1, false);
+  } else {
+    renderComposition(ctx, photoOrSlots, frameImage, transform);
+  }
+
+  const dataUrl = exportCanvas.toDataURL('image/png');
+  exportCanvas.width = 0;
+  exportCanvas.height = 0;
+  const blob = dataUrlToBlob(dataUrl);
+  if (!blob || blob.size === 0) {
+    throw new Error('Twibbon belum berhasil disiapkan. Coba unduh kembali.');
+  }
+  return blob;
+}
+
 /**
  * Render final 1080 × 1920 PNG Blob on an isolated offscreen export canvas.
  */
