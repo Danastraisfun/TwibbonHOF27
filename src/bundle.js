@@ -2824,7 +2824,6 @@ async function init() {
     goToStep('select', {
       syncHash: true,
       replaceHash: true,
-      notice: 'Sesi baru dimulai. Silakan pilih frame Twibbon terlebih dahulu.',
     });
   } else {
     goToStep('select', { syncHash: true, replaceHash: true });
