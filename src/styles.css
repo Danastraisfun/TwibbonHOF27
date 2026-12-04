@@ -460,6 +460,10 @@ button {
   opacity: 0.55;
 }
 
+.workspace-decor__mobile-scenic {
+  display: none;
+}
+
 .workspace-decor__corner-right {
   position: absolute;
   right: 0;
@@ -1161,6 +1165,10 @@ button {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.mobile-editor-tabs {
+  display: none;
 }
 
 .studio-card {
@@ -2235,23 +2243,24 @@ button {
 
   .topbar__inner {
     position: relative;
-    padding: 8px 14px 10px;
+    padding: 6px 12px 7px;
     flex-wrap: wrap;
-    gap: 6px 10px;
+    gap: 4px 8px;
+    min-height: 0;
   }
 
   .topbar__brand {
     flex-wrap: wrap;
     width: 100%;
-    gap: 6px 10px;
+    gap: 4px 8px;
   }
 
   .topbar__logo--fifgroup {
-    height: 24px;
+    height: 18px;
   }
 
   .topbar__logo--danastra {
-    height: 22px;
+    height: 16px;
   }
 
   .topbar__sep {
@@ -2262,17 +2271,18 @@ button {
     order: 3;
     flex-basis: 100%;
     text-align: center;
-    padding-top: 2px;
+    padding-top: 1px;
   }
 
   .topbar__actions {
     position: absolute;
-    top: 6px;
-    right: 14px;
+    top: 5px;
+    right: 12px;
   }
 
   .hero__title {
-    font-size: clamp(13.5px, 3.7vw, 17px);
+    font-size: clamp(12.5px, 3.5vw, 15px);
+    -webkit-text-stroke: 2.5px var(--hof-maroon);
     white-space: nowrap;
   }
 
@@ -2290,13 +2300,25 @@ button {
 
   .workspace-decor__cloud-left,
   .workspace-decor__cloud-right {
-    width: 82px;
-    opacity: 0.4;
+    width: 72px;
+    opacity: 0.35;
   }
 
   .workspace-decor__corner-right {
-    width: 92px;
-    opacity: 0.72;
+    width: 82px;
+    opacity: 0.65;
+  }
+
+  .workspace-decor__mobile-scenic {
+    display: block;
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: 140px;
+    object-fit: cover;
+    object-position: bottom center;
+    opacity: 0.25;
   }
 
   .editor-layout,
@@ -2316,7 +2338,7 @@ button {
 /* Mobile (≤ 640px — including 390×844) */
 @media (max-width: 640px) {
   .topbar__inner {
-    padding: 8px 14px 10px;
+    padding: 6px 12px 7px;
   }
 
   .topbar__ig-pill {
@@ -2324,30 +2346,44 @@ button {
   }
 
   .topbar__help-btn {
-    width: 32px;
-    height: 32px;
-    min-height: 32px;
+    width: 24px;
+    height: 24px;
+    min-height: 24px;
     padding: 0;
   }
 
+  .topbar__help-btn svg {
+    width: 13px;
+    height: 13px;
+  }
+
   .hero__title {
-    font-size: clamp(13px, 3.6vw, 16px);
-    -webkit-text-stroke: 3px var(--hof-maroon);
+    font-size: clamp(12.5px, 3.5vw, 15px);
+    -webkit-text-stroke: 2.5px var(--hof-maroon);
   }
 
   .studio-workspace {
-    padding: 10px 12px 20px;
+    padding: 8px 12px 14px;
   }
 
   .workspace-decor__cloud-left,
-  .workspace-decor__cloud-right,
-  .workspace-decor__corner-right {
+  .workspace-decor__cloud-right {
     display: none;
+  }
+
+  .workspace-decor__corner-right {
+    width: 68px;
+    opacity: 0.55;
+  }
+
+  .workspace-decor__mobile-scenic {
+    max-height: 110px;
+    opacity: 0.22;
   }
 
   /* Sleek 1-line mobile stepper */
   .stepper-wrap {
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 
   .stepper {
@@ -2355,20 +2391,20 @@ button {
     gap: 2px;
     width: 100%;
     justify-content: space-between;
-    border-radius: 14px;
+    border-radius: 12px;
   }
 
   .stepper__btn {
-    padding: 5px 6px;
-    gap: 5px;
+    padding: 4px 6px;
+    gap: 4px;
     font-size: 11px;
-    min-height: 34px;
+    min-height: 30px;
   }
 
   .stepper__indicator {
-    width: 20px;
-    height: 20px;
-    font-size: 10.5px;
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
   }
 
   .stepper__label {
@@ -2381,37 +2417,41 @@ button {
   }
 
   .section-intro {
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 
   .section-intro__title {
-    font-size: 20px;
+    font-size: 19px;
   }
 
   .section-intro__subtitle {
-    font-size: 13px;
+    font-size: 12.5px;
   }
 
-  /* Spacious 2-column + centered 3rd mobile frame grid */
+  /* Zero-scroll 1-row horizontal snap carousel for Step 01 on mobile */
   .frame-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
     gap: 12px;
     width: 100%;
-    max-width: 380px;
-    margin-inline: auto;
+    padding: 2px 10px 6px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .frame-grid::-webkit-scrollbar {
+    display: none;
   }
 
   .frame-card {
-    width: 100%;
-    padding: 7px;
-    border-radius: 14px;
-  }
-
-  .frame-card:nth-child(3) {
-    grid-column: 1 / -1;
-    width: calc(50% - 6px);
-    justify-self: center;
+    flex: 0 0 54vw;
+    max-width: 210px;
+    width: auto;
+    scroll-snap-align: center;
+    padding: 6px;
+    border-radius: 13px;
   }
 
   .frame-card__media {
@@ -2419,18 +2459,18 @@ button {
   }
 
   .frame-card__footer {
-    margin-top: 7px;
+    margin-top: 6px;
     gap: 6px;
   }
 
   .frame-card__radio {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
   }
 
   .frame-card.is-selected .frame-card__radio::after {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
   }
 
   .frame-card__label {
@@ -2456,16 +2496,116 @@ button {
     height: 14px;
   }
 
+  .select-actions {
+    margin-top: 8px;
+  }
+
   .select-actions .btn--lg {
     width: 100%;
+    min-height: 44px;
+  }
+
+  /* Zero-scroll compact Step 02 editor on mobile */
+  .editor-layout {
+    gap: 8px;
   }
 
   .editor-stage-col {
-    max-width: 244px;
+    max-width: 210px;
+  }
+
+  .stage-card {
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+
+  .stage-card__meta {
+    margin-bottom: 6px;
   }
 
   .canvas-stage {
-    max-height: 46dvh;
+    max-height: 38dvh;
+  }
+
+  .stage-card__hint {
+    margin-top: 5px;
+    font-size: 11px;
+  }
+
+  .mobile-editor-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 3px;
+    border-radius: 11px;
+    background: rgba(7, 71, 51, 0.08);
+  }
+
+  .mobile-editor-tab {
+    min-height: 32px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--hof-ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .mobile-editor-tab.is-active {
+    background: var(--hof-green);
+    color: var(--hof-cream-gold);
+  }
+
+  [data-editor-panel] {
+    display: none;
+  }
+
+  [data-editor-panel].is-mobile-active {
+    display: flex;
+  }
+
+  .studio-card {
+    padding: 10px 12px;
+    gap: 8px;
+    border-radius: 14px;
+  }
+
+  /* Compact Step 03 share screen on mobile */
+  .share-layout {
+    gap: 10px;
+  }
+
+  .share-preview-col {
+    max-width: 138px;
+  }
+
+  .share-preview-card {
+    padding: 6px;
+  }
+
+  .share-preview-note {
+    display: none;
+  }
+
+  .share-panel {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .share-panel__title {
+    font-size: 20px;
+  }
+
+  .share-panel__copy {
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+
+  .share-steps {
+    padding: 8px 10px;
+    font-size: 12px;
+    gap: 4px;
   }
 
   .adjust-grid {
@@ -2506,7 +2646,7 @@ button {
   }
 
   .share-panel {
-    padding: 16px;
+    padding: 12px 14px;
   }
 
   .mention-card {

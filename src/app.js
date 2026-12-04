@@ -85,6 +85,8 @@ const dom = {
   collageSlotBar: document.getElementById('collage-slot-bar'),
   collageSlotCount: document.getElementById('collage-slot-count'),
   collageSlotPills: Array.from(document.querySelectorAll('.collage-slot-pill')),
+  mobileEditorTabs: Array.from(document.querySelectorAll('[data-editor-tab]')),
+  editorPanels: Array.from(document.querySelectorAll('[data-editor-panel]')),
   zoomSlider: document.getElementById('zoom-slider'),
   zoomValue: document.getElementById('zoom-value'),
   btnZoomOut: document.getElementById('btn-zoom-out'),
@@ -176,6 +178,17 @@ function revokeOutput() {
   state.outputBlob = null;
   state.outputFilename = '';
   dom.sharePreviewImg.removeAttribute('src');
+}
+
+function setMobileEditorTab(tabName) {
+  dom.mobileEditorTabs.forEach((btn) => {
+    const active = btn.dataset.editorTab === tabName;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  dom.editorPanels.forEach((panel) => {
+    panel.classList.toggle('is-mobile-active', panel.dataset.editorPanel === tabName);
+  });
 }
 
 function isCollageFrame() {
@@ -1324,6 +1337,9 @@ async function processSelectedPhotoFile(file) {
       safeDisposePhoto(prevPhoto);
     }
     performCanvasRender();
+    if (isEditorReadyForExport()) {
+      setMobileEditorTab('adjust');
+    }
   } catch (err) {
     const message =
       err instanceof PhotoValidationError
@@ -1842,6 +1858,13 @@ function bindEvents() {
     },
     { passive: false },
   );
+
+  // Step 02: Mobile editor segmented tabs
+  dom.mobileEditorTabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.editorTab) setMobileEditorTab(btn.dataset.editorTab);
+    });
+  });
 
   // Step 02: Collage slot selector pills (Frame 3)
   dom.collageSlotPills.forEach((pill) => {

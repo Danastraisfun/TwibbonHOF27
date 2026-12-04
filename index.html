@@ -145,6 +145,7 @@
           <img src="./assets/decorations/04_awan.png" alt="" class="workspace-decor__cloud-left" decoding="async" />
           <img src="./assets/decorations/04_awan.png" alt="" class="workspace-decor__cloud-right" decoding="async" />
           <img src="./assets/decorations/06_ornamen_sudut_kanan.png" alt="" class="workspace-decor__corner-right" decoding="async" />
+          <img src="./assets/decorations/17_scenic_kiri_bawah.png" alt="" class="workspace-decor__mobile-scenic" decoding="async" />
         </div>
 
         <!-- 3-Step Wizard Stepper (clean chevron separators, zero dash lines) -->
@@ -298,8 +299,15 @@
 
               <!-- Right: Modular Studio Control Cards -->
               <div class="editor-controls-col">
+                <!-- Mobile-Only Segmented Tab Switcher (prevents vertical scrolling) -->
+                <div id="mobile-editor-tabs" class="mobile-editor-tabs" role="tablist" aria-label="Menu editor">
+                  <button type="button" class="mobile-editor-tab is-active" data-editor-tab="photo" role="tab" aria-selected="true">Foto</button>
+                  <button type="button" class="mobile-editor-tab" data-editor-tab="adjust" role="tab" aria-selected="false">Atur</button>
+                  <button type="button" class="mobile-editor-tab" data-editor-tab="frame" role="tab" aria-selected="false">Frame</button>
+                </div>
+
                 <!-- Card 1: Upload / Camera -->
-                <div class="studio-card">
+                <div class="studio-card is-mobile-active" data-editor-panel="photo">
                   <input
                     type="file"
                     id="photo-input"
@@ -362,7 +370,7 @@
                 </div>
 
                 <!-- Card 2: Adjust Photo (Zoom, Rotate, Position) -->
-                <div class="studio-card">
+                <div class="studio-card" data-editor-panel="adjust">
                   <div class="studio-card__row-head">
                     <div class="studio-card__title-wrap">
                       <span class="studio-card__icon" aria-hidden="true">
@@ -469,7 +477,7 @@
                 </div>
 
                 <!-- Card 3: Live Frame Variant Switcher -->
-                <div class="studio-card">
+                <div class="studio-card" data-editor-panel="frame">
                   <div class="studio-card__row-head">
                     <div class="studio-card__title-wrap">
                       <span class="studio-card__icon" aria-hidden="true">
