@@ -236,6 +236,10 @@ button {
   flex-shrink: 0;
 }
 
+.topbar__logo--hof-mobile {
+  display: none;
+}
+
 .topbar__sep {
   width: 1px;
   height: 26px;
@@ -2434,12 +2438,23 @@ button {
     display: none;
   }
 
+  .topbar__logo--hof-mobile {
+    display: block;
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 28px;
+    width: auto;
+    object-fit: contain;
+  }
+
   .topbar__title-group {
     order: unset;
     flex-basis: auto;
     text-align: center;
     padding-top: 0;
-    padding-inline: 36px;
+    padding-inline: 44px;
     min-width: 0;
   }
 
@@ -2461,9 +2476,9 @@ button {
   }
 
   .hero__title {
-    font-size: clamp(13px, 3.6vw, 16px);
+    font-size: clamp(12px, 3.25vw, 15.5px);
     font-weight: 700;
-    -webkit-text-stroke: 3.8px var(--hof-maroon);
+    -webkit-text-stroke: 3.5px var(--hof-maroon);
     white-space: nowrap;
   }
 
