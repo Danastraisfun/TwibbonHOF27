@@ -320,6 +320,128 @@ button {
   background: var(--hof-maroon-hover);
 }
 
+.topbar__menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 232, 178, 0.45);
+  background: rgba(1, 47, 27, 0.45);
+  color: var(--hof-cream-gold);
+}
+
+.topbar__menu-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* Mobile Menu Drawer */
+.mobile-menu-dialog {
+  width: min(340px, calc(100vw - 24px));
+  margin: 12px 12px auto auto;
+  padding: 0;
+  border: 1px solid rgba(15, 46, 36, 0.14);
+  border-radius: 18px;
+  background: var(--hof-surface);
+  color: var(--hof-ink);
+  box-shadow: 0 18px 44px rgba(4, 38, 26, 0.28);
+}
+
+.mobile-menu-dialog::backdrop {
+  background: rgba(4, 24, 17, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+.mobile-menu-dialog__inner {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mobile-menu-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mobile-menu-logos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--hof-green);
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+
+.mobile-menu-logo {
+  height: 20px;
+  width: auto;
+  object-fit: contain;
+}
+
+.mobile-menu-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #FBF5E8;
+  border: 1px solid rgba(15, 46, 36, 0.1);
+}
+
+.mobile-menu-hof-logo {
+  width: 56px;
+  height: auto;
+  object-fit: contain;
+}
+
+.mobile-menu-brand__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--hof-green);
+}
+
+.mobile-menu-brand__sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--hof-muted);
+}
+
+.mobile-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mobile-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 46, 36, 0.12);
+  background: #FFFDF8;
+  color: var(--hof-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: left;
+}
+
+.mobile-menu-item svg {
+  width: 18px;
+  height: 18px;
+  color: var(--hof-green);
+  flex-shrink: 0;
+}
+
 /* ==========================================================================
    STUDIO BODY: FULL-WIDTH LEFT HERITAGE SIDEBAR + MAIN WORKSPACE
    ========================================================================== */
@@ -1512,8 +1634,8 @@ button {
 
 .canvas-stage {
   position: relative;
-  width: 100%;
-  max-height: calc(100dvh - 245px);
+  width: min(100%, calc((100dvh - 245px) * 9 / 16));
+  height: auto;
   aspect-ratio: 9 / 16;
   margin-inline: auto;
   border-radius: 12px;
@@ -2256,11 +2378,11 @@ button {
   }
 
   .topbar__logo--fifgroup {
-    height: 18px;
+    display: none;
   }
 
   .topbar__logo--danastra {
-    height: 16px;
+    height: 18px;
   }
 
   .topbar__sep {
@@ -2278,6 +2400,15 @@ button {
     position: absolute;
     top: 5px;
     right: 12px;
+  }
+
+  .topbar__help-btn,
+  .topbar__ig-pill {
+    display: none;
+  }
+
+  .topbar__menu-btn {
+    display: inline-flex;
   }
 
   .hero__title {
@@ -2315,10 +2446,8 @@ button {
     left: 0;
     bottom: 0;
     width: 100%;
-    max-height: 140px;
-    object-fit: cover;
-    object-position: bottom center;
-    opacity: 0.25;
+    height: auto;
+    opacity: 0.42;
   }
 
   .editor-layout,
@@ -2377,8 +2506,9 @@ button {
   }
 
   .workspace-decor__mobile-scenic {
-    max-height: 110px;
-    opacity: 0.22;
+    width: 100%;
+    height: auto;
+    opacity: 0.42;
   }
 
   /* Sleek 1-line mobile stepper */
@@ -2505,13 +2635,13 @@ button {
     min-height: 44px;
   }
 
-  /* Zero-scroll compact Step 02 editor on mobile */
+  /* Zero-scroll compact Step 02 editor on mobile — NEVER squish 9:16 preview */
   .editor-layout {
     gap: 8px;
   }
 
   .editor-stage-col {
-    max-width: 210px;
+    max-width: 260px;
   }
 
   .stage-card {
@@ -2520,11 +2650,14 @@ button {
   }
 
   .stage-card__meta {
-    margin-bottom: 6px;
+    margin-bottom: 5px;
   }
 
   .canvas-stage {
-    max-height: 38dvh;
+    width: min(100%, calc(40dvh * 9 / 16));
+    height: auto;
+    max-height: none;
+    aspect-ratio: 9 / 16;
   }
 
   .stage-card__hint {
@@ -2571,17 +2704,17 @@ button {
     border-radius: 14px;
   }
 
-  /* Compact Step 03 share screen on mobile */
+  /* Step 03 Mobile: Headline at Top, Action Menus Above, Supporting Text Below */
   .share-layout {
     gap: 10px;
   }
 
   .share-preview-col {
-    max-width: 138px;
+    max-width: 130px;
   }
 
   .share-preview-card {
-    padding: 6px;
+    padding: 5px;
   }
 
   .share-preview-note {
@@ -2591,21 +2724,48 @@ button {
   .share-panel {
     padding: 12px 14px;
     gap: 8px;
+    display: flex;
+    flex-direction: column;
   }
 
-  .share-panel__title {
-    font-size: 20px;
+  .share-status-pill,
+  .share-panel__title,
+  .share-panel__campaign {
+    order: 1;
+  }
+
+  .share-actions {
+    order: 2;
+    gap: 8px;
+  }
+
+  .mention-card {
+    order: 3;
+  }
+
+  #copy-feedback {
+    order: 4;
   }
 
   .share-panel__copy {
+    order: 5;
     font-size: 12.5px;
     line-height: 1.4;
   }
 
   .share-steps {
+    order: 6;
     padding: 8px 10px;
     font-size: 12px;
     gap: 4px;
+  }
+
+  #share-feedback {
+    order: 7;
+  }
+
+  .share-panel__title {
+    font-size: 20px;
   }
 
   .adjust-grid {

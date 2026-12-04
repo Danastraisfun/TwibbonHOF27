@@ -71,6 +71,19 @@
             rel="noopener noreferrer"
             class="topbar__ig-pill"
           >@dgc.isfun</a>
+          <button
+            type="button"
+            id="btn-mobile-menu"
+            class="topbar__menu-btn"
+            aria-label="Buka menu"
+            title="Menu"
+          >
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M3.5 5.5H16.5" />
+              <path d="M3.5 10H16.5" />
+              <path d="M3.5 14.5H16.5" />
+            </svg>
+          </button>
         </div>
       </div>
     </header>
@@ -652,6 +665,56 @@
 
     <!-- Bottom Sundanese Checkerboard Strip -->
     <div class="heritage-checkerboard heritage-checkerboard--bottom" aria-hidden="true"></div>
+
+    <!-- Mobile Hamburger Menu Drawer (Logos, Navigation & Panduan) -->
+    <dialog id="mobile-menu-dialog" class="mobile-menu-dialog" aria-labelledby="mobile-menu-title">
+      <div class="mobile-menu-dialog__inner">
+        <div class="mobile-menu-dialog__head">
+          <div class="mobile-menu-logos">
+            <img src="./assets/branding/logo-fifgroup.png" alt="FIFGROUP — 1 Solusi Pembiayaan" class="mobile-menu-logo" />
+            <img src="./assets/branding/logo-danastra-white.png" alt="DANASTRA" class="mobile-menu-logo mobile-menu-logo--dark" />
+          </div>
+          <button type="button" id="mobile-menu-close" class="icon-btn" aria-label="Tutup menu">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <path d="M5 5L15 15" />
+              <path d="M15 5L5 15" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="mobile-menu-brand">
+          <img src="./assets/branding/logo-hof-2027.png" alt="DANASTRA Hall of Fame 2027" class="mobile-menu-hof-logo" />
+          <div>
+            <h3 id="mobile-menu-title" class="mobile-menu-brand__title">DANASTRA HOF 2027</h3>
+            <p class="mobile-menu-brand__sub">Satu Aksi, Raih Prestasi</p>
+          </div>
+        </div>
+
+        <div class="mobile-menu-list">
+          <button type="button" id="mobile-menu-guide" class="mobile-menu-item">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="10" cy="10" r="7.5" />
+              <path d="M8.2 7.8C8.5 6.9 9.2 6.4 10.1 6.4C11.2 6.4 12 7.1 12 8.1C12 9 11.4 9.5 10.6 9.9C10.1 10.2 9.9 10.5 9.9 11.1V11.5" />
+              <circle cx="10" cy="13.8" r="0.7" fill="currentColor" stroke="none" />
+            </svg>
+            <span>Panduan Penggunaan</span>
+          </button>
+          <a
+            href="https://www.instagram.com/dgc.isfun/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mobile-menu-item"
+          >
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="14" height="14" rx="4" />
+              <circle cx="10" cy="10" r="3.2" />
+              <circle cx="14.3" cy="5.7" r="0.8" fill="currentColor" stroke="none" />
+            </svg>
+            <span>Instagram @dgc.isfun</span>
+          </a>
+        </div>
+      </div>
+    </dialog>
 
     <!-- Photo Source Picker Modal (auto-opens after choosing frame) -->
     <dialog id="photo-source-dialog" class="source-dialog" aria-labelledby="source-dialog-title">

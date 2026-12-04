@@ -138,6 +138,10 @@ const dom = {
   editorFrameVariants: document.getElementById('editor-frame-variants'),
   btnHelpModal: document.getElementById('btn-help-modal'),
   btnSidebarInfo: document.getElementById('btn-sidebar-info'),
+  btnMobileMenu: document.getElementById('btn-mobile-menu'),
+  mobileMenuDialog: document.getElementById('mobile-menu-dialog'),
+  mobileMenuClose: document.getElementById('mobile-menu-close'),
+  mobileMenuGuide: document.getElementById('mobile-menu-guide'),
   infoDialog: document.getElementById('info-dialog'),
   infoCloseBtn: document.getElementById('info-close-btn'),
 };
@@ -1783,6 +1787,32 @@ function bindEvents() {
   dom.infoCloseBtn?.addEventListener('click', closeInfoDialog);
   dom.infoDialog?.addEventListener('click', (event) => {
     if (event.target === dom.infoDialog) closeInfoDialog();
+  });
+
+  const openMobileMenu = () => {
+    if (!dom.mobileMenuDialog) return;
+    if (typeof dom.mobileMenuDialog.showModal === 'function') {
+      if (!dom.mobileMenuDialog.open) dom.mobileMenuDialog.showModal();
+    } else {
+      dom.mobileMenuDialog.setAttribute('open', '');
+    }
+  };
+  const closeMobileMenu = () => {
+    if (!dom.mobileMenuDialog) return;
+    if (typeof dom.mobileMenuDialog.close === 'function') {
+      if (dom.mobileMenuDialog.open) dom.mobileMenuDialog.close();
+    } else {
+      dom.mobileMenuDialog.removeAttribute('open');
+    }
+  };
+  dom.btnMobileMenu?.addEventListener('click', openMobileMenu);
+  dom.mobileMenuClose?.addEventListener('click', closeMobileMenu);
+  dom.mobileMenuDialog?.addEventListener('click', (event) => {
+    if (event.target === dom.mobileMenuDialog) closeMobileMenu();
+  });
+  dom.mobileMenuGuide?.addEventListener('click', () => {
+    closeMobileMenu();
+    openInfoDialog();
   });
 
   // Step 01
