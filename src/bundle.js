@@ -1018,6 +1018,7 @@ const dom = {
   sidebarNavItems: Array.from(document.querySelectorAll('[data-nav-step]')),
   editorFrameVariants: document.getElementById('editor-frame-variants'),
   btnHelpModal: document.getElementById('btn-help-modal'),
+  topbarHomeLink: document.getElementById('topbar-home-link'),
   btnSidebarInfo: document.getElementById('btn-sidebar-info'),
   btnMobileMenu: document.getElementById('btn-mobile-menu'),
   mobileMenuDialog: document.getElementById('mobile-menu-dialog'),
@@ -2682,6 +2683,18 @@ function bindEvents() {
       const target = btn.dataset.navStep;
       if (target) goToStep(target);
     });
+  });
+
+  // Header brand click -> return to Step 01 (home)
+  const goHome = () => {
+    if (!state.busy) goToStep('select');
+  };
+  dom.topbarHomeLink?.addEventListener('click', goHome);
+  dom.topbarHomeLink?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      goHome();
+    }
   });
 
   // Info / Panduan Modal
