@@ -1620,7 +1620,7 @@ function onEnterShareStep() {
   if (!state.outputUrl || !state.outputBlob) return;
 
   dom.sharePreviewImg.src = state.outputUrl;
-  dom.copyFeedback.textContent = '';
+  if (dom.copyFeedback) dom.copyFeedback.textContent = '';
   dom.shareFeedback.textContent = '';
   dom.btnCopyHandle?.classList.remove('is-copied');
 
@@ -1640,7 +1640,7 @@ function onEnterShareStep() {
 }
 
 async function handleCopyInstagramHandle() {
-  dom.copyFeedback.textContent = '';
+  if (dom.copyFeedback) dom.copyFeedback.textContent = '';
 
   // Primary: Modern Async Clipboard API
   if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
@@ -1980,8 +1980,8 @@ function bindEvents() {
   dom.btnDownloadHd.addEventListener('click', handleExportAndDownload);
 
   // Step 03: Share actions
-  dom.btnCopyHandle.addEventListener('click', handleCopyInstagramHandle);
-  dom.igHandleField.addEventListener('click', () => dom.igHandleField.select());
+  dom.btnCopyHandle?.addEventListener('click', handleCopyInstagramHandle);
+  dom.igHandleField?.addEventListener('click', () => dom.igHandleField?.select());
   dom.btnNativeShare.addEventListener('click', handleNativeShare);
   dom.btnRedownload.addEventListener('click', handleRedownload);
   dom.btnEditAgain.addEventListener('click', () => goToStep('edit'));
