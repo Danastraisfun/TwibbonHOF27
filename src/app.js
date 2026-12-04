@@ -91,13 +91,10 @@ const dom = {
   zoomValue: document.getElementById('zoom-value'),
   btnZoomOut: document.getElementById('btn-zoom-out'),
   btnZoomIn: document.getElementById('btn-zoom-in'),
-  rotateSlider: document.getElementById('rotate-slider'),
-  rotateValue: document.getElementById('rotate-value'),
-  btnRotateLeft: document.getElementById('btn-rotate-left'),
-  btnRotateRight: document.getElementById('btn-rotate-right'),
+  btnFlipX: document.getElementById('btn-flip-x'),
+  btnFlipY: document.getElementById('btn-flip-y'),
   btnResetPos: document.getElementById('btn-reset-pos'),
   btnEditorShare: document.getElementById('btn-editor-share'),
-  nudgeButtons: Array.from(document.querySelectorAll('[data-nudge]')),
   exportError: document.getElementById('export-error'),
   btnDownloadHd: document.getElementById('btn-download-hd'),
   btnDownloadLabel: document.getElementById('btn-download-label'),
@@ -926,20 +923,23 @@ function syncEditorControls() {
   dom.btnZoomOut.disabled = controlsDisabled || activeTransform.zoom <= ZOOM_MIN + 0.001;
   dom.btnZoomIn.disabled = controlsDisabled || activeTransform.zoom >= ZOOM_MAX - 0.001;
 
-  // Rotation UI
-  const rotDeg = Math.round(activeTransform.rotationDeg);
-  dom.rotateSlider.value = String(rotDeg);
-  dom.rotateValue.textContent = `${rotDeg}°`;
-  dom.rotateSlider.disabled = controlsDisabled;
-  dom.btnRotateLeft.disabled = controlsDisabled;
-  dom.btnRotateRight.disabled = controlsDisabled;
+  // Flip UI
+  if (dom.btnFlipX) {
+    const fx = Boolean(activeTransform.flipX);
+    dom.btnFlipX.disabled = controlsDisabled;
+    dom.btnFlipX.classList.toggle('is-active', fx);
+    dom.btnFlipX.setAttribute('aria-pressed', fx ? 'true' : 'false');
+  }
+  if (dom.btnFlipY) {
+    const fy = Boolean(activeTransform.flipY);
+    dom.btnFlipY.disabled = controlsDisabled;
+    dom.btnFlipY.classList.toggle('is-active', fy);
+    dom.btnFlipY.setAttribute('aria-pressed', fy ? 'true' : 'false');
+  }
 
-  // Nudge, Reset & Share UI
+  // Reset & Share UI
   dom.btnResetPos.disabled = controlsDisabled;
   if (dom.btnEditorShare) dom.btnEditorShare.disabled = !allReady || state.busy;
-  dom.nudgeButtons.forEach((btn) => {
-    btn.disabled = controlsDisabled;
-  });
 
   // Download CTA
   dom.btnDownloadLabel.textContent = state.busy ? 'Menyiapkan Twibbon...' : 'Download Twibbon HD';
@@ -1925,32 +1925,14 @@ function bindEvents() {
     updateTransform({ zoom: Math.round((getActiveTransform().zoom + 0.1) * 100) / 100 });
   });
 
-  // Step 02: Rotation
-  dom.rotateSlider.addEventListener('input', () => {
+  // Step 02: Flip Horizontal & Vertical
+  dom.btnFlipX?.addEventListener('click', () => {
     if (!getActivePhoto() || state.busy) return;
-    updateTransform({ rotationDeg: Number(dom.rotateSlider.value) });
+    updateTransform({ flipX: !getActiveTransform().flipX });
   });
-  dom.btnRotateLeft.addEventListener('click', () => {
+  dom.btnFlipY?.addEventListener('click', () => {
     if (!getActivePhoto() || state.busy) return;
-    updateTransform({ rotationDeg: normalizeRotationDeg(getActiveTransform().rotationDeg - 90) });
-  });
-  dom.btnRotateRight.addEventListener('click', () => {
-    if (!getActivePhoto() || state.busy) return;
-    updateTransform({ rotationDeg: normalizeRotationDeg(getActiveTransform().rotationDeg + 90) });
-  });
-
-  // Step 02: Nudge & Reset
-  const NUDGE_STEP = 24;
-  dom.nudgeButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!getActivePhoto() || state.busy) return;
-      const dir = btn.dataset.nudge;
-      const t = getActiveTransform();
-      if (dir === 'up') updateTransform({ y: t.y - NUDGE_STEP });
-      if (dir === 'down') updateTransform({ y: t.y + NUDGE_STEP });
-      if (dir === 'left') updateTransform({ x: t.x - NUDGE_STEP });
-      if (dir === 'right') updateTransform({ x: t.x + NUDGE_STEP });
-    });
+    updateTransform({ flipY: !getActiveTransform().flipY });
   });
 
   dom.btnResetPos.addEventListener('click', () => {

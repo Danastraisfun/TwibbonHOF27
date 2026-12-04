@@ -44,7 +44,7 @@ assert.equal(normalizeRotationDeg(180), 180);
 const photo = { source: {}, width: 1200, height: 1600 };
 assert.ok(getPhotoScale(photo, 1) >= Math.max(1080 / 1200, 1920 / 1600));
 const defT = createDefaultTransform();
-assert.deepEqual(defT, { x: 540, y: 960, zoom: 1, rotationDeg: 0 });
+assert.deepEqual(defT, { x: 540, y: 960, zoom: 1, rotationDeg: 0, flipX: false, flipY: false });
 assert.equal(checkPhotoCoverage(photo, null, defT).covered, true);
 assert.equal(checkPhotoCoverage(photo, null, { ...defT, zoom: 0.5 }).covered, false);
 

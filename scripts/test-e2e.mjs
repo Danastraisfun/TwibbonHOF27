@@ -202,12 +202,14 @@ async function main() {
     assert.equal(await cdp.eval(`document.getElementById('btn-download-hd').disabled`), false);
     assert.equal(await cdp.eval(`document.getElementById('btn-editor-share').disabled`), false);
 
-    // Zoom & rotate
+    // Zoom & flip
     await cdp.eval(`document.getElementById('btn-zoom-in').click()`);
-    await cdp.eval(`document.getElementById('btn-rotate-right').click()`);
+    await cdp.eval(`document.getElementById('btn-flip-x').click()`);
+    await cdp.eval(`document.getElementById('btn-flip-y').click()`);
     await sleep(150);
     assert.equal(await cdp.eval(`document.getElementById('zoom-value').textContent`), '110%');
-    assert.equal(await cdp.eval(`document.getElementById('rotate-value').textContent`), '90°');
+    assert.equal(await cdp.eval(`document.getElementById('btn-flip-x').getAttribute('aria-pressed')`), 'true');
+    assert.equal(await cdp.eval(`document.getElementById('btn-flip-y').getAttribute('aria-pressed')`), 'true');
 
     await cdp.eval(`document.getElementById('btn-download-hd').click()`);
     await sleep(1200);

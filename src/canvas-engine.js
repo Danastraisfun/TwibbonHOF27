@@ -36,6 +36,8 @@ export function createDefaultSlotTransform(slot) {
     y: slot.y + slot.height / 2,
     zoom: 1,
     rotationDeg: 0,
+    flipX: false,
+    flipY: false,
   };
 }
 
@@ -50,6 +52,8 @@ export function createDefaultTransform() {
     y: CANVAS_HEIGHT / 2, // 960
     zoom: 1,
     rotationDeg: 0,
+    flipX: false,
+    flipY: false,
   };
 }
 
@@ -64,6 +68,8 @@ export function clampTransform(t) {
     y: clamp(t.y, POS_Y_MIN, POS_Y_MAX),
     zoom: clamp(t.zoom, ZOOM_MIN, ZOOM_MAX),
     rotationDeg: clamp(t.rotationDeg, ROTATION_MIN, ROTATION_MAX),
+    flipX: Boolean(t.flipX),
+    flipY: Boolean(t.flipY),
   };
 }
 
@@ -98,7 +104,7 @@ export function renderComposition(ctx, photo, frameImage, transform) {
     ctx.save();
     ctx.translate(transform.x, transform.y);
     ctx.rotate(rad);
-    ctx.scale(s, s);
+    ctx.scale(s * (transform.flipX ? -1 : 1), s * (transform.flipY ? -1 : 1));
     ctx.drawImage(photo.source, -photo.width / 2, -photo.height / 2, photo.width, photo.height);
     ctx.restore();
   }
@@ -149,7 +155,7 @@ export function renderCollageComposition(ctx, slots, frameImage, activeSlotIndex
 
     ctx.translate(transform.x, transform.y);
     ctx.rotate(rad);
-    ctx.scale(s, s);
+    ctx.scale(s * (transform.flipX ? -1 : 1), s * (transform.flipY ? -1 : 1));
     ctx.drawImage(photo.source, -photo.width / 2, -photo.height / 2, photo.width, photo.height);
     ctx.restore();
   }
