@@ -47,7 +47,6 @@ for (const entry of cfgFrames) {
     frameMap4x5[entry.id] = `data:image/png;base64,${b64_4x5}`;
   }
 }
-parts.push(`  const FILE_PROTOCOL_FRAMES = ${JSON.stringify(frameMap)};`);
 
 for (const rel of FILES) {
   const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -59,6 +58,11 @@ parts.push('})();\n');
 const outPath = path.join(ROOT, 'src/bundle.js');
 fs.writeFileSync(outPath, parts.join('\n'), 'utf8');
 console.log(`Built ${outPath} (${Math.round(fs.statSync(outPath).size / 1024)} KB)`);
+
+const out9x16Path = path.join(ROOT, 'src/bundle-9x16.js');
+const bundle9x16 = `/*! Lazy 9:16 frame fallbacks for local file:// protocol */\nwindow.FILE_PROTOCOL_FRAMES = ${JSON.stringify(frameMap)};\n`;
+fs.writeFileSync(out9x16Path, bundle9x16, 'utf8');
+console.log(`Built ${out9x16Path} (${Math.round(fs.statSync(out9x16Path).size / 1024)} KB)`);
 
 const out4x5Path = path.join(ROOT, 'src/bundle-4x5.js');
 const bundle4x5 = `/*! Lazy 4:5 frame fallbacks for local file:// protocol */\nwindow.FILE_PROTOCOL_FRAMES_4X5 = ${JSON.stringify(frameMap4x5)};\n`;

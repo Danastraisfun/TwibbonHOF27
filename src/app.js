@@ -6,7 +6,7 @@
  * Step 03: Share Your Moment (#/share)
  */
 
-import { loadAndValidateFrames, ensureFrame4x5Loaded } from './frames.js';
+import { loadAndValidateFrames, ensureFrameLoaded, ensureFrame4x5Loaded } from './frames.js';
 import { loadUserPhoto, PhotoValidationError } from './photo.js';
 import {
   CANVAS_WIDTH,
@@ -559,7 +559,7 @@ function renderFrameCards() {
     if (isReady) {
       const img = document.createElement('img');
       img.className = 'frame-card__img';
-      img.src = frame.src;
+      img.src = frame.thumbSrc || frame.src;
       img.alt = `Preview ${frame.label} Twibbon Hall of Fame 2027`;
       img.loading = 'eager';
       img.decoding = 'async';
@@ -636,6 +636,9 @@ function renderFrameCards() {
     card.append(media, footer);
 
     if (isReady) {
+      card.addEventListener('pointerenter', () => {
+        ensureFrameLoaded(frame);
+      }, { once: true });
       card.addEventListener('click', () => selectFrame(frame.id, { autoAdvance: true }));
       card.addEventListener('keydown', (event) => handleFrameKeydown(event, frame.id));
     }
@@ -783,6 +786,10 @@ function onEnterEditStep() {
     ensureFrame4x5Loaded(frame).then(() => {
       scheduleCanvasRender();
     });
+  } else if (state.aspectRatio === '9x16' && !frame.image) {
+    ensureFrameLoaded(frame).then(() => {
+      scheduleCanvasRender();
+    });
   }
 
   scheduleCanvasRender();
@@ -814,7 +821,7 @@ function renderEditorVariants() {
 
     if (isReady) {
       const img = document.createElement('img');
-      img.src = state.aspectRatio === '4x5' && frame.src4x5 ? frame.src4x5 : frame.src;
+      img.src = state.aspectRatio === '4x5' && frame.src4x5 ? frame.src4x5 : (frame.thumbSrc || frame.src);
       img.alt = frame.label;
       img.className = 'variant-thumb__img';
       img.decoding = 'async';
@@ -1116,7 +1123,7 @@ function renderEditorVariants() {
 
     if (isReady) {
       const img = document.createElement('img');
-      img.src = state.aspectRatio === '4x5' && frame.src4x5 ? frame.src4x5 : frame.src;
+      img.src = state.aspectRatio === '4x5' && frame.src4x5 ? frame.src4x5 : (frame.thumbSrc || frame.src);
       img.alt = frame.label;
       img.className = 'variant-thumb__img';
       img.decoding = 'async';
@@ -1297,7 +1304,7 @@ function renderEditorVariants() {
 
     if (isReady) {
       const img = document.createElement('img');
-      img.src = state.aspectRatio === '4x5' && frame.src4x5 ? frame.src4x5 : frame.src;
+      img.src = state.aspectRatio === '4x5' && frame.src4x5 ? frame.src4x5 : (frame.thumbSrc || frame.src);
       img.alt = frame.label;
       img.className = 'variant-thumb__img';
       img.decoding = 'async';
@@ -1694,6 +1701,8 @@ async function handleExportAndDownload() {
   try {
     if (state.aspectRatio === '4x5' && !frame.image4x5) {
       await ensureFrame4x5Loaded(frame);
+    } else if (state.aspectRatio === '9x16' && !frame.image) {
+      await ensureFrameLoaded(frame);
     }
     const source = isCollageFrame() ? state.collageSlots : state.photo;
     const colorBox = getActiveColorBox();
@@ -1828,6 +1837,8 @@ async function handleEditorShare() {
     if (!state.outputBlob) {
       if (state.aspectRatio === '4x5' && !frame.image4x5) {
         await ensureFrame4x5Loaded(frame);
+      } else if (state.aspectRatio === '9x16' && !frame.image) {
+        await ensureFrameLoaded(frame);
       }
       const dims = getActiveDims();
       const slotDefs = getActiveCollageSlots();
@@ -2208,6 +2219,18 @@ async function init() {
     });
   } else {
     goToStep('select', { syncHash: true, replaceHash: true });
+  }
+
+  // Preload full-resolution 9:16 frames quietly in background after initial paint
+  const warmUpFrames = () => {
+    state.frames.forEach((f) => {
+      if (f.status === 'ready' && !f.image) ensureFrameLoaded(f);
+    });
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(warmUpFrames, { timeout: 1500 });
+  } else {
+    window.setTimeout(warmUpFrames, 600);
   }
 }
 

@@ -14,7 +14,23 @@ const EXPECTED_HEIGHT = CANVAS_HEIGHT;
 const EXPECTED_HEIGHT_4X5 = CANVAS_HEIGHT_4X5;
 const MIN_TRANSPARENT_RATIO = 0.03; // At least 3% genuine transparent area for a photo window
 
+let fileBundle9x16Promise = null;
 let fileBundle4x5Promise = null;
+
+function loadFileBundle9x16() {
+  if (typeof window !== 'undefined' && window.FILE_PROTOCOL_FRAMES) {
+    return Promise.resolve(window.FILE_PROTOCOL_FRAMES);
+  }
+  if (fileBundle9x16Promise) return fileBundle9x16Promise;
+  fileBundle9x16Promise = new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = './src/bundle-9x16.js';
+    script.onload = () => resolve(window.FILE_PROTOCOL_FRAMES || {});
+    script.onerror = () => resolve({});
+    document.head.appendChild(script);
+  });
+  return fileBundle9x16Promise;
+}
 
 function loadFileBundle4x5() {
   if (typeof window !== 'undefined' && window.FILE_PROTOCOL_FRAMES_4X5) {
@@ -32,9 +48,11 @@ function loadFileBundle4x5() {
 }
 
 const FALLBACK_SLOTS = [
-  { id: 'frame-01', label: 'Frame 1', src: './assets/frames/frame-01.png', width: 1080, height: 1920, enabled: true },
-  { id: 'frame-02', label: 'Frame 2', src: './assets/frames/frame-02.png', width: 1080, height: 1920, enabled: true },
-  { id: 'frame-03', label: 'Frame 3', src: './assets/frames/frame-03.png', width: 1080, height: 1920, enabled: true },
+  { id: 'frame-05', label: 'Frame 1', src: './assets/frames/frame-05.png', thumb: './assets/frames/thumbs/frame-05.webp', src4x5: './assets/frames/4x5/frame-05.png', width: 1080, height: 1920, enabled: true },
+  { id: 'frame-01', label: 'Frame 2', src: './assets/frames/frame-01.png', thumb: './assets/frames/thumbs/frame-01.webp', src4x5: './assets/frames/4x5/frame-01.png', width: 1080, height: 1920, enabled: true },
+  { id: 'frame-02', label: 'Frame 3', src: './assets/frames/frame-02.png', thumb: './assets/frames/thumbs/frame-02.webp', src4x5: './assets/frames/4x5/frame-02.png', width: 1080, height: 1920, enabled: true },
+  { id: 'frame-03', label: 'Frame 4', src: './assets/frames/frame-03.png', thumb: './assets/frames/thumbs/frame-03.webp', src4x5: './assets/frames/4x5/frame-03.png', width: 1080, height: 1920, enabled: true },
+  { id: 'frame-04', label: 'Frame 5', src: './assets/frames/frame-04.png', thumb: './assets/frames/thumbs/frame-04.webp', src4x5: './assets/frames/4x5/frame-04.png', width: 1080, height: 1920, enabled: true },
 ];
 
 /**
@@ -255,105 +273,106 @@ export async function loadAndValidateFrames() {
     // Use fallback slot definitions so UI still renders clean unavailable slots
   }
 
-  const results = await Promise.all(
-    rawConfigs.map(async (item, index) => {
-      const id = typeof item?.id === 'string' && item.id.trim() ? item.id.trim() : `frame-0${index + 1}`;
-      const label =
-        typeof item?.label === 'string' && item.label.trim() ? item.label.trim() : `Frame ${index + 1}`;
-      const src = typeof item?.src === 'string' ? item.src.trim() : '';
-      const rawSrc4x5 = typeof item?.src4x5 === 'string' ? item.src4x5.trim() : '';
-      const src4x5 = rawSrc4x5 ? resolveAssetUrl(rawSrc4x5) : '';
-      const width = Number(item?.width) || EXPECTED_WIDTH;
-      const height = Number(item?.height) || EXPECTED_HEIGHT;
-      const enabled = item?.enabled !== false;
+  const results = rawConfigs.map((item, index) => {
+    const id = typeof item?.id === 'string' && item.id.trim() ? item.id.trim() : `frame-0${index + 1}`;
+    const label =
+      typeof item?.label === 'string' && item.label.trim() ? item.label.trim() : `Frame ${index + 1}`;
+    const src = typeof item?.src === 'string' ? item.src.trim() : '';
+    const rawThumb = typeof item?.thumb === 'string' ? item.thumb.trim() : '';
+    const rawSrc4x5 = typeof item?.src4x5 === 'string' ? item.src4x5.trim() : '';
+    const src4x5 = rawSrc4x5 ? resolveAssetUrl(rawSrc4x5) : '';
+    const width = Number(item?.width) || EXPECTED_WIDTH;
+    const height = Number(item?.height) || EXPECTED_HEIGHT;
+    const enabled = item?.enabled !== false;
 
-      if (!enabled || !src) {
-        return {
-          id,
-          label,
-          src,
-          width,
-          height,
-          enabled: false,
-          status: 'unavailable',
-          reason: 'Template dinonaktifkan atau belum dikonfigurasi.',
-          image: null,
-          mask: null,
-        };
-      }
+    if (!enabled || !src) {
+      return {
+        id,
+        label,
+        src,
+        thumbSrc: '',
+        src4x5,
+        width,
+        height,
+        enabled: false,
+        status: 'unavailable',
+        reason: 'Template dinonaktifkan atau belum dikonfigurasi.',
+        image: null,
+        mask: null,
+        _loading9x16: null,
+        image4x5: null,
+        mask4x5: null,
+        _loading4x5: null,
+      };
+    }
 
-      try {
-        const resolvedUrl = resolveAssetUrl(src);
-        const isFileProtocol = window.location.protocol === 'file:';
-        const inlineDataUrl =
-          isFileProtocol && typeof FILE_PROTOCOL_FRAMES !== 'undefined' ? FILE_PROTOCOL_FRAMES[id] : null;
-        const img = await loadImage(inlineDataUrl || resolvedUrl);
+    const resolvedUrl = resolveAssetUrl(src);
+    const thumbSrc = rawThumb ? resolveAssetUrl(rawThumb) : resolvedUrl;
 
-        if (img.naturalWidth !== EXPECTED_WIDTH || img.naturalHeight !== EXPECTED_HEIGHT) {
-          return {
-            id,
-            label,
-            src: resolvedUrl,
-            width: img.naturalWidth,
-            height: img.naturalHeight,
-            enabled: false,
-            status: 'unavailable',
-            reason: `Dimensi frame harus ${EXPECTED_WIDTH} × ${EXPECTED_HEIGHT} px.`,
-            image: null,
-            mask: null,
-          };
-        }
-
-        const analysis = analyzeFrameAlpha(img);
-        if (!analysis.hasAlphaWindow) {
-          return {
-            id,
-            label,
-            src: resolvedUrl,
-            width: EXPECTED_WIDTH,
-            height: EXPECTED_HEIGHT,
-            enabled: false,
-            status: 'unavailable',
-            reason: 'Frame tidak memiliki area transparan (alpha PNG).',
-            image: null,
-            mask: null,
-          };
-        }
-
-        return {
-          id,
-          label,
-          src: resolvedUrl,
-          src4x5,
-          width: EXPECTED_WIDTH,
-          height: EXPECTED_HEIGHT,
-          enabled: true,
-          status: 'ready',
-          reason: '',
-          image: img,
-          mask: analysis.points,
-          image4x5: null,
-          mask4x5: null,
-          _loading4x5: null,
-        };
-      } catch (err) {
-        return {
-          id,
-          label,
-          src,
-          width,
-          height,
-          enabled: false,
-          status: 'unavailable',
-          reason: err instanceof Error ? err.message : 'Template belum tersedia.',
-          image: null,
-          mask: null,
-        };
-      }
-    }),
-  );
+    return {
+      id,
+      label,
+      src: resolvedUrl,
+      thumbSrc,
+      src4x5,
+      width: EXPECTED_WIDTH,
+      height: EXPECTED_HEIGHT,
+      enabled: true,
+      status: 'ready',
+      reason: '',
+      image: null,
+      mask: null,
+      _loading9x16: null,
+      image4x5: null,
+      mask4x5: null,
+      _loading4x5: null,
+    };
+  });
 
   return results;
+}
+
+/**
+ * Lazily load and validate a frame's full 9:16 (1080 × 1920) PNG on demand.
+ */
+export async function ensureFrameLoaded(frame) {
+  if (!frame || !frame.src) return null;
+  if (frame.image) return frame.image;
+  if (frame._loading9x16) return frame._loading9x16;
+
+  frame._loading9x16 = (async () => {
+    try {
+      const isFileProtocol = window.location.protocol === 'file:';
+      let inlineDataUrl = null;
+      if (isFileProtocol) {
+        const bundleMap = await loadFileBundle9x16();
+        inlineDataUrl = bundleMap?.[frame.id] || null;
+      }
+      const img = await loadImage(inlineDataUrl || frame.src);
+      if (img.naturalWidth !== EXPECTED_WIDTH || img.naturalHeight !== EXPECTED_HEIGHT) {
+        frame.status = 'unavailable';
+        frame.reason = `Dimensi frame harus ${EXPECTED_WIDTH} × ${EXPECTED_HEIGHT} px.`;
+        return null;
+      }
+      const analysis = analyzeFrameAlpha(img);
+      if (!analysis.hasAlphaWindow) {
+        frame.status = 'unavailable';
+        frame.reason = 'Frame tidak memiliki area transparan (alpha PNG).';
+        return null;
+      }
+      frame.image = img;
+      frame.mask = analysis.points;
+      return img;
+    } catch (err) {
+      frame.status = 'unavailable';
+      frame.reason = err instanceof Error ? err.message : 'Template belum tersedia.';
+      return null;
+    } finally {
+      frame._loading9x16 = null;
+    }
+  })();
+
+  return frame._loading9x16;
 }
 
 /**
