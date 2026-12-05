@@ -508,6 +508,7 @@ button {
   font-weight: 600;
   letter-spacing: -0.01em;
   text-align: left;
+  text-decoration: none;
   transition: background-color var(--ease-ui), color var(--ease-ui), transform 100ms ease-out;
 }
 
