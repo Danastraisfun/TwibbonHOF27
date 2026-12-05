@@ -1,7 +1,15 @@
 [
   {
-    "id": "frame-01",
+    "id": "frame-05",
     "label": "Frame 1",
+    "src": "./assets/frames/frame-05.png",
+    "width": 1080,
+    "height": 1920,
+    "enabled": true
+  },
+  {
+    "id": "frame-01",
+    "label": "Frame 2",
     "src": "./assets/frames/frame-01.png",
     "width": 1080,
     "height": 1920,
@@ -9,7 +17,7 @@
   },
   {
     "id": "frame-02",
-    "label": "Frame 2",
+    "label": "Frame 3",
     "src": "./assets/frames/frame-02.png",
     "width": 1080,
     "height": 1920,
@@ -17,7 +25,7 @@
   },
   {
     "id": "frame-03",
-    "label": "Frame 3",
+    "label": "Frame 4",
     "src": "./assets/frames/frame-03.png",
     "width": 1080,
     "height": 1920,
@@ -25,16 +33,8 @@
   },
   {
     "id": "frame-04",
-    "label": "Frame 4",
-    "src": "./assets/frames/frame-04.png",
-    "width": 1080,
-    "height": 1920,
-    "enabled": true
-  },
-  {
-    "id": "frame-05",
     "label": "Frame 5",
-    "src": "./assets/frames/frame-05.png",
+    "src": "./assets/frames/frame-04.png",
     "width": 1080,
     "height": 1920,
     "enabled": true

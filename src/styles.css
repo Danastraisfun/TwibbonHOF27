@@ -1412,8 +1412,8 @@ button {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(15, 46, 36, 0.08);
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(15, 46, 36, 0.08);
 }
 
 .badge-text-field {
