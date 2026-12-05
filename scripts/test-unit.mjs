@@ -68,7 +68,7 @@ assert.ok(fs.existsSync(path.join(ROOT, 'assets/decorations/17_scenic_kiri_bawah
 assert.ok(fs.existsSync(path.join(ROOT, 'src/bundle.js')), 'Built classic bundle exists');
 
 const framesCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/frames.json'), 'utf8'));
-assert.equal(framesCfg.length, 3);
+assert.equal(framesCfg.length, 5);
 for (const f of framesCfg) {
   const rel = f.src.replace(/^\.\//, '');
   assert.ok(fs.existsSync(path.join(ROOT, rel)), `Frame asset exists: ${rel}`);

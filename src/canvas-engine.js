@@ -20,6 +20,20 @@ export const POS_Y_MAX = CANVAS_HEIGHT * 2;
 const MAX_ALLOWED_UNCOVERED_RATIO = 0.004; // 0.4% tolerance for hairline anti-aliasing
 
 /**
+ * Maroon card bounding box for Frame 4 (1080 × 1920):
+ * Outside this box renders Black & White; inside cutout renders Full Color.
+ */
+export const FRAME_4_COLOR_BOX = { x: 38, y: 384, width: 1008, height: 1157 };
+
+/**
+ * Editable badge text coordinates for Frame 5 (1080 × 1920).
+ */
+export const FRAME_5_BADGES = {
+  line1: { x: 540, y: 1468, maxWidth: 700, fontSize: 42, minFontSize: 22, color: '#881326' },
+  line2: { x: 540, y: 1578, maxWidth: 560, fontSize: 28, minFontSize: 16, color: '#074735' },
+};
+
+/**
  * Exact 4 photo window slots for Frame 3 (1080 × 1920 logical coordinates).
  * Each box includes a 6px bleed under the opaque maroon frame border.
  */
@@ -91,7 +105,33 @@ export function getPhotoScale(photo, zoom) {
  * Render photo behind fixed frame onto a 1080 × 1920 CanvasRenderingContext2D.
  * No checkerboard, no UI overlays, no watermarks — pure artwork composition.
  */
-export function renderComposition(ctx, photo, frameImage, transform) {
+export function renderFrameBadgeText(ctx, badgeText) {
+  if (!badgeText) return;
+  const entries = [
+    { text: (badgeText.line1 || '').trim(), cfg: FRAME_5_BADGES.line1, weight: '800' },
+    { text: (badgeText.line2 || '').trim(), cfg: FRAME_5_BADGES.line2, weight: '700' },
+  ];
+
+  for (const item of entries) {
+    if (!item.text) continue;
+    const { cfg, weight } = item;
+    let size = cfg.fontSize;
+    ctx.save();
+    ctx.fillStyle = cfg.color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    while (size > cfg.minFontSize) {
+      ctx.font = `${weight} ${size}px "Yakarta", "Plus Jakarta Sans", system-ui, sans-serif`;
+      if (ctx.measureText(item.text).width <= cfg.maxWidth) break;
+      size -= 2;
+    }
+    ctx.font = `${weight} ${size}px "Yakarta", "Plus Jakarta Sans", system-ui, sans-serif`;
+    ctx.fillText(item.text, cfg.x, cfg.y, cfg.maxWidth);
+    ctx.restore();
+  }
+}
+
+export function renderComposition(ctx, photo, frameImage, transform, badgeText = null) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   ctx.imageSmoothingEnabled = true;
@@ -111,6 +151,95 @@ export function renderComposition(ctx, photo, frameImage, transform) {
 
   if (frameImage) {
     ctx.drawImage(frameImage, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  }
+  if (badgeText) {
+    renderFrameBadgeText(ctx, badgeText);
+  }
+}
+
+/**
+ * Lazily build & cache a grayscale canvas copy of the user photo.
+ * Uses ctx.filter when supported, with pixel-luminance fallback for older iOS Safari.
+ */
+function getGrayscalePhotoSource(photo) {
+  if (!photo || !photo.source) return null;
+  if (photo._grayCanvas) return photo._grayCanvas;
+
+  const gw = photo.width;
+  const gh = photo.height;
+  const grayCanvas = document.createElement('canvas');
+  grayCanvas.width = gw;
+  grayCanvas.height = gh;
+  const gctx = grayCanvas.getContext('2d');
+  if (!gctx) return photo.source;
+
+  gctx.drawImage(photo.source, 0, 0, gw, gh);
+  try {
+    const imgData = gctx.getImageData(0, 0, gw, gh);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const lum = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+      d[i] = lum;
+      d[i + 1] = lum;
+      d[i + 2] = lum;
+    }
+    gctx.putImageData(imgData, 0, 0);
+  } catch {
+    if ('filter' in gctx) {
+      gctx.clearRect(0, 0, gw, gh);
+      gctx.filter = 'grayscale(100%)';
+      gctx.drawImage(photo.source, 0, 0, gw, gh);
+      gctx.filter = 'none';
+    }
+  }
+
+  photo._grayCanvas = grayCanvas;
+  return grayCanvas;
+}
+
+/**
+ * Render split color/B&W composition (Frame 4):
+ * - Outside colorBox: Black & White (grayscale)
+ * - Inside colorBox (cutout window): Full Color
+ */
+export function renderSplitColorComposition(ctx, photo, frameImage, transform, colorBox, badgeText = null) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  if (photo && photo.source) {
+    const s = getPhotoScale(photo, transform.zoom);
+    const rad = (transform.rotationDeg * Math.PI) / 180;
+    const sx = s * (transform.flipX ? -1 : 1);
+    const sy = s * (transform.flipY ? -1 : 1);
+    const graySrc = getGrayscalePhotoSource(photo);
+
+    // Layer 1: Full-canvas Black & White
+    ctx.save();
+    ctx.translate(transform.x, transform.y);
+    ctx.rotate(rad);
+    ctx.scale(sx, sy);
+    ctx.drawImage(graySrc, -photo.width / 2, -photo.height / 2, photo.width, photo.height);
+    ctx.restore();
+
+    // Layer 2: Clipped Full Color inside maroon frame bounds
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(colorBox.x, colorBox.y, colorBox.width, colorBox.height);
+    ctx.clip();
+    ctx.translate(transform.x, transform.y);
+    ctx.rotate(rad);
+    ctx.scale(sx, sy);
+    ctx.drawImage(photo.source, -photo.width / 2, -photo.height / 2, photo.width, photo.height);
+    ctx.restore();
+  }
+
+  if (frameImage) {
+    ctx.drawImage(frameImage, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  }
+  if (badgeText) {
+    renderFrameBadgeText(ctx, badgeText);
   }
 }
 
@@ -281,7 +410,13 @@ function dataUrlToBlob(dataUrl) {
 /**
  * Synchronous PNG Blob export (preserves iOS Safari/Chrome user-gesture activation).
  */
-export function exportCompositionPngSync(photoOrSlots, frameImage, transform) {
+export function exportCompositionPngSync(
+  photoOrSlots,
+  frameImage,
+  transform,
+  colorBox = null,
+  badgeText = null,
+) {
   const exportCanvas = document.createElement('canvas');
   exportCanvas.width = CANVAS_WIDTH;
   exportCanvas.height = CANVAS_HEIGHT;
@@ -292,8 +427,10 @@ export function exportCompositionPngSync(photoOrSlots, frameImage, transform) {
 
   if (Array.isArray(photoOrSlots)) {
     renderCollageComposition(ctx, photoOrSlots, frameImage, -1, false);
+  } else if (colorBox) {
+    renderSplitColorComposition(ctx, photoOrSlots, frameImage, transform, colorBox);
   } else {
-    renderComposition(ctx, photoOrSlots, frameImage, transform);
+    renderComposition(ctx, photoOrSlots, frameImage, transform, badgeText);
   }
 
   const dataUrl = exportCanvas.toDataURL('image/png');
@@ -309,7 +446,13 @@ export function exportCompositionPngSync(photoOrSlots, frameImage, transform) {
 /**
  * Render final 1080 × 1920 PNG Blob on an isolated offscreen export canvas.
  */
-export function exportCompositionPng(photoOrSlots, frameImage, transform) {
+export function exportCompositionPng(
+  photoOrSlots,
+  frameImage,
+  transform,
+  colorBox = null,
+  badgeText = null,
+) {
   return new Promise((resolve, reject) => {
     try {
       const exportCanvas = document.createElement('canvas');
@@ -323,8 +466,10 @@ export function exportCompositionPng(photoOrSlots, frameImage, transform) {
 
       if (Array.isArray(photoOrSlots)) {
         renderCollageComposition(ctx, photoOrSlots, frameImage, -1, false);
+      } else if (colorBox) {
+        renderSplitColorComposition(ctx, photoOrSlots, frameImage, transform, colorBox);
       } else {
-        renderComposition(ctx, photoOrSlots, frameImage, transform);
+        renderComposition(ctx, photoOrSlots, frameImage, transform, badgeText);
       }
 
       exportCanvas.toBlob(

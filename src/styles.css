@@ -1039,13 +1039,13 @@ button {
   display: flex;
   justify-content: center;
   align-items: stretch;
-  gap: clamp(20px, 2.4vw, 34px);
+  gap: clamp(12px, 1.4vw, 22px);
   margin-inline: auto;
 }
 
 .frame-card {
   position: relative;
-  width: clamp(190px, min(18.5vw, 29vh), 290px);
+  width: clamp(142px, min(12.5vw, 27vh), 205px);
   display: flex;
   flex-direction: column;
   background: var(--hof-surface);
@@ -1408,6 +1408,39 @@ button {
   cursor: not-allowed;
 }
 
+.badge-text-box {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(15, 46, 36, 0.08);
+}
+
+.badge-text-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.badge-text-input {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 46, 36, 0.16);
+  background: #FAF5EB;
+  color: var(--hof-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.badge-text-input:focus {
+  outline: 2px solid var(--hof-green);
+  outline-offset: 1px;
+  background: #FFFDF8;
+}
+
 .studio-card__sub {
   margin: 2px 0 0;
   font-size: 12px;
@@ -1528,8 +1561,8 @@ button {
 /* Live Frame Variant Switcher inside Editor */
 .variant-strip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 8px;
 }
 
 .variant-thumb {

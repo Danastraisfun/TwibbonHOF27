@@ -30,11 +30,14 @@ const parts = [
 
 // Embed base64 frame fallbacks ONLY for local file:// protocol so canvas.toBlob() never taints
 const frameMap = {};
-for (const id of ['frame-01', 'frame-02', 'frame-03']) {
-  const framePath = path.join(ROOT, 'assets', 'frames', `${id}.png`);
-  if (fs.existsSync(framePath)) {
+const cfgPath = path.join(ROOT, 'config', 'frames.json');
+const cfgFrames = fs.existsSync(cfgPath) ? JSON.parse(fs.readFileSync(cfgPath, 'utf8')) : [];
+for (const entry of cfgFrames) {
+  const rel = String(entry?.src || '').split('?')[0].replace(/^\.\//, '');
+  const framePath = path.join(ROOT, rel);
+  if (entry?.id && rel && fs.existsSync(framePath)) {
     const b64 = fs.readFileSync(framePath).toString('base64');
-    frameMap[id] = `data:image/png;base64,${b64}`;
+    frameMap[entry.id] = `data:image/png;base64,${b64}`;
   }
 }
 parts.push(`  const FILE_PROTOCOL_FRAMES = ${JSON.stringify(frameMap)};`);

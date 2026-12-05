@@ -22,5 +22,21 @@
     "width": 1080,
     "height": 1920,
     "enabled": true
+  },
+  {
+    "id": "frame-04",
+    "label": "Frame 4",
+    "src": "./assets/frames/frame-04.png",
+    "width": 1080,
+    "height": 1920,
+    "enabled": true
+  },
+  {
+    "id": "frame-05",
+    "label": "Frame 5",
+    "src": "./assets/frames/frame-05.png",
+    "width": 1080,
+    "height": 1920,
+    "enabled": true
   }
 ]

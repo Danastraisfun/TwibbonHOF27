@@ -14,12 +14,14 @@ import {
   ZOOM_MIN,
   ZOOM_MAX,
   FRAME_3_SLOTS,
+  FRAME_4_COLOR_BOX,
   createDefaultTransform,
   createDefaultSlotTransform,
   clampTransform,
   normalizeRotationDeg,
   renderComposition,
   renderCollageComposition,
+  renderSplitColorComposition,
   checkPhotoCoverage,
   exportCompositionPng,
   exportCompositionPngSync,
@@ -41,6 +43,7 @@ const state = {
     transform: createDefaultSlotTransform(slot),
   })),
   activeSlotIndex: 0,
+  badgeText: { line1: '', line2: '' },
   coverageOk: false,
   outputBlob: null,
   outputUrl: null,
@@ -94,6 +97,9 @@ const dom = {
   btnZoomIn: document.getElementById('btn-zoom-in'),
   btnFlipX: document.getElementById('btn-flip-x'),
   btnFlipY: document.getElementById('btn-flip-y'),
+  badgeTextBox: document.getElementById('badge-text-box'),
+  inputBadge1: document.getElementById('input-badge-1'),
+  inputBadge2: document.getElementById('input-badge-2'),
   btnResetPos: document.getElementById('btn-reset-pos'),
   btnEditorShare: document.getElementById('btn-editor-share'),
   exportError: document.getElementById('export-error'),
@@ -229,9 +235,24 @@ function isPhotoStillReferenced(target) {
   return state.collageSlots.some((s) => s.photo === target);
 }
 
+function getActiveColorBox() {
+  return state.selectedFrameId === 'frame-04' ? FRAME_4_COLOR_BOX : null;
+}
+
+function getActiveBadgeText() {
+  return state.selectedFrameId === 'frame-05' ? state.badgeText : null;
+}
+
 function safeDisposePhoto(target) {
-  if (target && typeof target.dispose === 'function' && !isPhotoStillReferenced(target)) {
-    target.dispose();
+  if (target && !isPhotoStillReferenced(target)) {
+    if (target._grayCanvas) {
+      target._grayCanvas.width = 0;
+      target._grayCanvas.height = 0;
+      target._grayCanvas = null;
+    }
+    if (typeof target.dispose === 'function') {
+      target.dispose();
+    }
   }
 }
 
@@ -861,8 +882,10 @@ function performCanvasRender() {
 
   if (isCollageFrame()) {
     renderCollageComposition(editorCtx, state.collageSlots, frame.image, state.activeSlotIndex, true);
+  } else if (getActiveColorBox()) {
+    renderSplitColorComposition(editorCtx, state.photo, frame.image, state.transform, getActiveColorBox());
   } else {
-    renderComposition(editorCtx, state.photo, frame.image, state.transform);
+    renderComposition(editorCtx, state.photo, frame.image, state.transform, getActiveBadgeText());
   }
 
   dom.btnDownloadHd.disabled = !isEditorReadyForExport() || state.busy;
@@ -937,6 +960,11 @@ function syncEditorControls() {
     dom.btnFlipY.disabled = controlsDisabled;
     dom.btnFlipY.classList.toggle('is-active', fy);
     dom.btnFlipY.setAttribute('aria-pressed', fy ? 'true' : 'false');
+  }
+
+  // Frame 5 editable badge text box
+  if (dom.badgeTextBox) {
+    dom.badgeTextBox.hidden = state.selectedFrameId !== 'frame-05';
   }
 
   // Reset & Share UI
@@ -1562,12 +1590,14 @@ async function handleExportAndDownload() {
 
   try {
     const source = isCollageFrame() ? state.collageSlots : state.photo;
+    const colorBox = getActiveColorBox();
+    const badgeText = getActiveBadgeText();
     let blob;
     try {
       // Synchronous export keeps iOS user gesture alive for direct download
-      blob = exportCompositionPngSync(source, frame.image, state.transform);
+      blob = exportCompositionPngSync(source, frame.image, state.transform, colorBox, badgeText);
     } catch {
-      blob = await exportCompositionPng(source, frame.image, state.transform);
+      blob = await exportCompositionPng(source, frame.image, state.transform, colorBox, badgeText);
     }
     revokeOutput();
 
@@ -1690,6 +1720,8 @@ async function handleEditorShare() {
         isCollageFrame() ? state.collageSlots : state.photo,
         frame.image,
         state.transform,
+        getActiveColorBox(),
+        getActiveBadgeText(),
       );
       revokeOutput();
       const safeFrameId = frame.id.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -1766,6 +1798,9 @@ function handleStartOver() {
   state.selectedFrameId = null;
   state.lastEditedFrameId = null;
   state.transform = createDefaultTransform();
+  state.badgeText = { line1: '', line2: '' };
+  if (dom.inputBadge1) dom.inputBadge1.value = '';
+  if (dom.inputBadge2) dom.inputBadge2.value = '';
   state.coverageOk = false;
   dom.uploadError.hidden = true;
   dom.exportError.hidden = true;
@@ -1985,6 +2020,16 @@ function bindEvents() {
     if (!getActivePhoto() || state.busy) return;
     updateTransform({ flipY: !getActiveTransform().flipY });
   });
+
+  // Step 02: Frame 5 editable badge text
+  const handleBadgeInput = () => {
+    state.badgeText.line1 = dom.inputBadge1?.value || '';
+    state.badgeText.line2 = dom.inputBadge2?.value || '';
+    revokeOutput();
+    scheduleCanvasRender();
+  };
+  dom.inputBadge1?.addEventListener('input', handleBadgeInput);
+  dom.inputBadge2?.addEventListener('input', handleBadgeInput);
 
   dom.btnResetPos.addEventListener('click', () => {
     if (getActivePhoto() && !state.busy) resetPhotoTransform();
