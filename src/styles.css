@@ -1266,28 +1266,28 @@ button {
 .select-actions {
   margin-top: 12px;
   display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+
+.ratio-toggle-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .ratio-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  height: 44px;
-  padding: 0 12px;
-  border-radius: var(--radius-pill);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
   border: 1.5px solid var(--hof-border);
   background: rgba(255, 253, 248, 0.92);
   color: var(--hof-green);
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
@@ -1307,18 +1307,6 @@ button {
   background: var(--hof-green);
   border-color: var(--hof-green);
   color: var(--hof-cream-gold);
-}
-
-.ratio-icon-btn--compact {
-  height: 26px;
-  padding: 0 9px;
-  font-size: 11px;
-  gap: 4px;
-}
-
-.ratio-icon-btn--compact svg {
-  width: 12px;
-  height: 12px;
 }
 
 .select-actions__hint {
@@ -2791,12 +2779,10 @@ button {
 
   .select-actions {
     margin-top: 8px;
-    flex-wrap: nowrap;
   }
 
   .select-actions .btn--lg {
-    flex: 1;
-    min-width: 0;
+    width: 100%;
     min-height: 44px;
   }
 

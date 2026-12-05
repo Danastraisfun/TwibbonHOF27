@@ -73,11 +73,11 @@ const dom = {
   framesUnavailableAlert: document.getElementById('frames-unavailable-alert'),
   selectHint: document.getElementById('select-hint'),
   btnContinue: document.getElementById('btn-continue'),
-  btnRatioToggleSelect: document.getElementById('btn-ratio-toggle-select'),
 
   // Step 02
   editorFrameLabel: document.getElementById('editor-frame-label'),
-  btnRatioToggleEdit: document.getElementById('btn-ratio-toggle-edit'),
+  btnRatio9x16: document.getElementById('btn-ratio-9x16'),
+  btnRatio4x5: document.getElementById('btn-ratio-4x5'),
   canvasStage: document.getElementById('canvas-stage'),
   editorCanvas: document.getElementById('editor-canvas'),
   stageEmptyOverlay: document.getElementById('stage-empty-overlay'),
@@ -277,12 +277,14 @@ async function setAspectRatio(nextRatio) {
   const dims = getActiveDims();
   const activeSlots = getActiveCollageSlots();
 
-  [dom.btnRatioToggleSelect, dom.btnRatioToggleEdit].forEach((btn) => {
-    if (!btn) return;
-    btn.classList.toggle('is-active', is4x5);
-    btn.setAttribute('aria-pressed', is4x5 ? 'true' : 'false');
-    btn.title = is4x5 ? 'Kembali ke rasio utama 9:16' : 'Opsional: Versi 4:5 (Feed IG)';
-  });
+  if (dom.btnRatio9x16) {
+    dom.btnRatio9x16.classList.toggle('is-active', !is4x5);
+    dom.btnRatio9x16.setAttribute('aria-pressed', !is4x5 ? 'true' : 'false');
+  }
+  if (dom.btnRatio4x5) {
+    dom.btnRatio4x5.classList.toggle('is-active', is4x5);
+    dom.btnRatio4x5.setAttribute('aria-pressed', is4x5 ? 'true' : 'false');
+  }
 
   dom.canvasStage.classList.toggle('is-4x5', is4x5);
   dom.editorCanvas.width = dims.width;
@@ -1936,13 +1938,13 @@ function bindEvents() {
   // Global notice close
   dom.noticeClose.addEventListener('click', hideNotice);
 
-  // Optional 4:5 (IG Feed) ratio toggle buttons
-  const toggleRatioHandler = () => {
-    if (state.busy) return;
-    setAspectRatio(state.aspectRatio === '4x5' ? '9x16' : '4x5');
-  };
-  dom.btnRatioToggleSelect?.addEventListener('click', toggleRatioHandler);
-  dom.btnRatioToggleEdit?.addEventListener('click', toggleRatioHandler);
+  // Optional 9:16 / 4:5 ratio icon buttons in Step 02
+  dom.btnRatio9x16?.addEventListener('click', () => {
+    if (!state.busy) setAspectRatio('9x16');
+  });
+  dom.btnRatio4x5?.addEventListener('click', () => {
+    if (!state.busy) setAspectRatio('4x5');
+  });
 
   // Stepper back-navigation for completed steps
   dom.stepper.addEventListener('click', (event) => {

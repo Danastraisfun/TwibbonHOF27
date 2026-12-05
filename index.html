@@ -272,18 +272,6 @@
               <p id="select-hint" class="sr-only" aria-live="polite">
                 Pilih satu frame untuk melanjutkan.
               </p>
-              <button
-                type="button"
-                id="btn-ratio-toggle-select"
-                class="ratio-icon-btn"
-                aria-pressed="false"
-                title="Opsional: Versi 4:5 (Feed IG)"
-              >
-                <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3.5" y="2.2" width="11" height="13.6" rx="2" />
-                </svg>
-                <span>4:5</span>
-              </button>
               <button type="button" id="btn-continue" class="btn btn--primary btn--lg" disabled>
                 <span>Lanjutkan</span>
                 <svg class="btn__icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -311,18 +299,32 @@
                 <div class="stage-card">
                   <div class="stage-card__meta">
                     <span class="stage-badge" id="editor-frame-label">F1</span>
-                    <button
-                      type="button"
-                      id="btn-ratio-toggle-edit"
-                      class="ratio-icon-btn ratio-icon-btn--compact"
-                      aria-pressed="false"
-                      title="Opsional: Versi 4:5 (Feed IG)"
-                    >
-                      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="3.5" y="2.2" width="11" height="13.6" rx="2" />
-                      </svg>
-                      <span>4:5</span>
-                    </button>
+                    <div class="ratio-toggle-group" role="group" aria-label="Pilih rasio frame">
+                      <button
+                        type="button"
+                        id="btn-ratio-9x16"
+                        class="ratio-icon-btn is-active"
+                        aria-pressed="true"
+                        aria-label="Rasio 9:16 (Story)"
+                        title="9:16 (Story)"
+                      >
+                        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="5" y="1.8" width="8" height="14.4" rx="1.6" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        id="btn-ratio-4x5"
+                        class="ratio-icon-btn"
+                        aria-pressed="false"
+                        aria-label="Rasio 4:5 (Feed IG)"
+                        title="4:5 (Feed IG)"
+                      >
+                        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="3.2" y="2.8" width="11.6" height="12.4" rx="1.6" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
 
                   <div

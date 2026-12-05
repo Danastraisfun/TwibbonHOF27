@@ -293,7 +293,7 @@ async function main() {
     console.log('[E2E] 3d. Optional 4:5 (1080×1350) Toggle & Export');
     await cdp.eval(`document.getElementById('btn-edit-again').click()`);
     await sleep(300);
-    await cdp.eval(`document.getElementById('btn-ratio-toggle-edit').click()`);
+    await cdp.eval(`document.getElementById('btn-ratio-4x5').click()`);
     await sleep(600);
     assert.equal(await cdp.eval(`document.getElementById('editor-canvas').width`), 1080);
     assert.equal(await cdp.eval(`document.getElementById('editor-canvas').height`), 1350);
@@ -305,7 +305,7 @@ async function main() {
     // Toggle back to primary 9:16 before mobile check
     await cdp.eval(`document.getElementById('btn-edit-again').click()`);
     await sleep(250);
-    await cdp.eval(`document.getElementById('btn-ratio-toggle-edit').click()`);
+    await cdp.eval(`document.getElementById('btn-ratio-9x16').click()`);
     await sleep(300);
 
     console.log('[E2E] 4. Mobile Responsiveness (390×844) & Zero Upload Requests');
