@@ -290,6 +290,24 @@ async function main() {
     assert.equal(await cdp.eval(`document.getElementById('share-preview-img').naturalWidth`), 1080);
     assert.equal(await cdp.eval(`document.getElementById('share-preview-img').naturalHeight`), 1920);
 
+    console.log('[E2E] 3d. Optional 4:5 (1080×1350) Toggle & Export');
+    await cdp.eval(`document.getElementById('btn-edit-again').click()`);
+    await sleep(300);
+    await cdp.eval(`document.getElementById('btn-ratio-toggle-edit').click()`);
+    await sleep(600);
+    assert.equal(await cdp.eval(`document.getElementById('editor-canvas').width`), 1080);
+    assert.equal(await cdp.eval(`document.getElementById('editor-canvas').height`), 1350);
+    await cdp.eval(`document.getElementById('btn-download-hd').click()`);
+    await sleep(600);
+    assert.equal(await cdp.eval(`location.hash`), '#/share', '4:5 export transitioned to #/share');
+    assert.equal(await cdp.eval(`document.getElementById('share-preview-img').naturalWidth`), 1080);
+    assert.equal(await cdp.eval(`document.getElementById('share-preview-img').naturalHeight`), 1350);
+    // Toggle back to primary 9:16 before mobile check
+    await cdp.eval(`document.getElementById('btn-edit-again').click()`);
+    await sleep(250);
+    await cdp.eval(`document.getElementById('btn-ratio-toggle-edit').click()`);
+    await sleep(300);
+
     console.log('[E2E] 4. Mobile Responsiveness (390×844) & Zero Upload Requests');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await sleep(200);

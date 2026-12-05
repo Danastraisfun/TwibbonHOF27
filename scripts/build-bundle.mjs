@@ -30,6 +30,7 @@ const parts = [
 
 // Embed base64 frame fallbacks ONLY for local file:// protocol so canvas.toBlob() never taints
 const frameMap = {};
+const frameMap4x5 = {};
 const cfgPath = path.join(ROOT, 'config', 'frames.json');
 const cfgFrames = fs.existsSync(cfgPath) ? JSON.parse(fs.readFileSync(cfgPath, 'utf8')) : [];
 for (const entry of cfgFrames) {
@@ -38,6 +39,12 @@ for (const entry of cfgFrames) {
   if (entry?.id && rel && fs.existsSync(framePath)) {
     const b64 = fs.readFileSync(framePath).toString('base64');
     frameMap[entry.id] = `data:image/png;base64,${b64}`;
+  }
+  const rel4x5 = String(entry?.src4x5 || '').split('?')[0].replace(/^\.\//, '');
+  const framePath4x5 = path.join(ROOT, rel4x5);
+  if (entry?.id && rel4x5 && fs.existsSync(framePath4x5)) {
+    const b64_4x5 = fs.readFileSync(framePath4x5).toString('base64');
+    frameMap4x5[entry.id] = `data:image/png;base64,${b64_4x5}`;
   }
 }
 parts.push(`  const FILE_PROTOCOL_FRAMES = ${JSON.stringify(frameMap)};`);
@@ -52,3 +59,8 @@ parts.push('})();\n');
 const outPath = path.join(ROOT, 'src/bundle.js');
 fs.writeFileSync(outPath, parts.join('\n'), 'utf8');
 console.log(`Built ${outPath} (${Math.round(fs.statSync(outPath).size / 1024)} KB)`);
+
+const out4x5Path = path.join(ROOT, 'src/bundle-4x5.js');
+const bundle4x5 = `/*! Lazy 4:5 frame fallbacks for local file:// protocol */\nwindow.FILE_PROTOCOL_FRAMES_4X5 = ${JSON.stringify(frameMap4x5)};\n`;
+fs.writeFileSync(out4x5Path, bundle4x5, 'utf8');
+console.log(`Built ${out4x5Path} (${Math.round(fs.statSync(out4x5Path).size / 1024)} KB)`);

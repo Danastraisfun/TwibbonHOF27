@@ -8,7 +8,9 @@ import path from 'node:path';
 import {
   CANVAS_WIDTH,
   CANVAS_HEIGHT,
+  CANVAS_HEIGHT_4X5,
   FRAME_3_SLOTS,
+  FRAME_3_SLOTS_4X5,
   createDefaultTransform,
   createDefaultSlotTransform,
   clamp,
@@ -26,6 +28,7 @@ console.log('\n[Unit Tests] Canvas Engine & Asset Integrity');
 // 1. Canvas dimensions & clamping
 assert.equal(CANVAS_WIDTH, 1080);
 assert.equal(CANVAS_HEIGHT, 1920);
+assert.equal(CANVAS_HEIGHT_4X5, 1350);
 assert.equal(clamp(NaN, 0, 10), 0);
 assert.equal(clamp(50, 0, 10), 10);
 assert.equal(clamp(-5, 0, 10), 0);
@@ -72,6 +75,17 @@ assert.equal(framesCfg.length, 5);
 for (const f of framesCfg) {
   const rel = f.src.replace(/^\.\//, '');
   assert.ok(fs.existsSync(path.join(ROOT, rel)), `Frame asset exists: ${rel}`);
+  if (f.src4x5) {
+    const rel4 = f.src4x5.replace(/^\.\//, '');
+    assert.ok(fs.existsSync(path.join(ROOT, rel4)), `Frame 4:5 asset exists: ${rel4}`);
+  }
+}
+
+assert.equal(FRAME_3_SLOTS_4X5.length, 4);
+for (const slot of FRAME_3_SLOTS_4X5) {
+  assert.ok(slot.x >= 0 && slot.y >= 0);
+  assert.ok(slot.x + slot.width <= CANVAS_WIDTH);
+  assert.ok(slot.y + slot.height <= CANVAS_HEIGHT_4X5);
 }
 
 console.log('PASS: All unit & static integrity assertions passed!\n');

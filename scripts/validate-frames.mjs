@@ -17,6 +17,7 @@ const ROOT = process.cwd();
 const CONFIG_PATH = path.join(ROOT, 'config', 'frames.json');
 const EXPECTED_W = 1080;
 const EXPECTED_H = 1920;
+const EXPECTED_H_4X5 = 1350;
 const WARN_BYTES = 3 * 1024 * 1024;
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -161,6 +162,29 @@ function main() {
         const sizeKb = `${Math.round(stat.size / 1024)} KB`;
         const warnText = warnings.length > 0 ? ` ⚠ ${warnings.join('; ')}` : '';
         console.log(`✅ [${frame.id}] ${frame.label}: ${info.width}×${info.height}, ${pct}, ${sizeKb}${warnText}`);
+      }
+
+      if (frame.src4x5) {
+        const cleanRel4x5 = String(frame.src4x5).split('?')[0].replace(/^\.\//, '');
+        const absPath4x5 = path.join(ROOT, cleanRel4x5);
+        if (!fs.existsSync(absPath4x5)) {
+          console.log(`❌ [${frame.id}] ${frame.label} (4:5): File belum tersedia (${cleanRel4x5})`);
+          allPassed = false;
+        } else {
+          const stat4 = fs.statSync(absPath4x5);
+          const buf4 = fs.readFileSync(absPath4x5);
+          const info4 = inspectPng(buf4);
+          if (info4.width !== EXPECTED_W || info4.height !== EXPECTED_H_4X5) {
+            console.log(`❌ [${frame.id}] ${frame.label} (4:5): Resolusi ${info4.width}×${info4.height} (harus ${EXPECTED_W}×${EXPECTED_H_4X5})`);
+            allPassed = false;
+          } else if (!info4.hasAlphaChannel || (info4.transparentRatio !== null && info4.transparentRatio < 0.03)) {
+            console.log(`❌ [${frame.id}] ${frame.label} (4:5): Alpha tidak valid`);
+            allPassed = false;
+          } else {
+            const pct4 = info4.transparentRatio !== null ? `${(info4.transparentRatio * 100).toFixed(1)}% alpha` : 'alpha OK';
+            console.log(`✅ [${frame.id}] ${frame.label} (4:5): ${info4.width}×${info4.height}, ${pct4}, ${Math.round(stat4.size / 1024)} KB`);
+          }
+        }
       }
     } catch (err) {
       console.log(`❌ [${frame.id}] ${frame.label}: ${err.message}`);

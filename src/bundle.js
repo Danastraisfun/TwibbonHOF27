@@ -12,7 +12,15 @@
 
 const CANVAS_WIDTH = 1080;
 const CANVAS_HEIGHT = 1920;
-const MASK_SCALE = 10; // 108 × 192 analysis grid
+const CANVAS_HEIGHT_4X5 = 1350;
+const MASK_SCALE = 10; // 108 × 192 (or 108 × 135) analysis grid
+
+function getCanvasDimensions(ratio = '9x16') {
+  return {
+    width: CANVAS_WIDTH,
+    height: ratio === '4x5' ? CANVAS_HEIGHT_4X5 : CANVAS_HEIGHT,
+  };
+}
 
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 3.0;
@@ -30,24 +38,35 @@ const MAX_ALLOWED_UNCOVERED_RATIO = 0.004; // 0.4% tolerance for hairline anti-a
  * Outside this box renders Black & White; inside cutout renders Full Color.
  */
 const FRAME_4_COLOR_BOX = { x: 38, y: 384, width: 1008, height: 1157 };
+const FRAME_4_COLOR_BOX_4X5 = { x: 127, y: 203, width: 823, height: 945 };
 
 /**
- * Editable badge text coordinates for Frame 5 (1080 × 1920).
+ * Editable badge text coordinates for Frame 5 (1080 × 1920 & 1080 × 1350).
  */
 const FRAME_5_BADGES = {
   line1: { x: 540, y: 1468, maxWidth: 700, fontSize: 42, minFontSize: 22, color: '#881326' },
   line2: { x: 540, y: 1578, maxWidth: 560, fontSize: 28, minFontSize: 16, color: '#074735' },
 };
+const FRAME_5_BADGES_4X5 = {
+  line1: { x: 540, y: 1053, maxWidth: 700, fontSize: 40, minFontSize: 22, color: '#881326' },
+  line2: { x: 540, y: 1131, maxWidth: 560, fontSize: 26, minFontSize: 16, color: '#074735' },
+};
 
 /**
- * Exact 4 photo window slots for Frame 3 (1080 × 1920 logical coordinates).
- * Each box includes a 6px bleed under the opaque maroon frame border.
+ * Exact 4 photo window slots for Frame 3 (9:16 & 4:5 logical coordinates).
+ * Each box includes a 6px bleed under the opaque frame border.
  */
 const FRAME_3_SLOTS = [
   { id: 0, label: 'Foto 1', x: 66, y: 418, width: 456, height: 528 },
   { id: 1, label: 'Foto 2', x: 558, y: 150, width: 456, height: 572 },
   { id: 2, label: 'Foto 3', x: 66, y: 974, width: 456, height: 508 },
   { id: 3, label: 'Foto 4', x: 558, y: 754, width: 456, height: 572 },
+];
+const FRAME_3_SLOTS_4X5 = [
+  { id: 0, label: 'Foto 1', x: 110, y: 294, width: 413, height: 311 },
+  { id: 1, label: 'Foto 2', x: 562, y: 129, width: 411, height: 369 },
+  { id: 2, label: 'Foto 3', x: 108, y: 633, width: 414, height: 312 },
+  { id: 3, label: 'Foto 4', x: 560, y: 527, width: 413, height: 341 },
 ];
 
 function createDefaultSlotTransform(slot) {
@@ -66,10 +85,10 @@ function getSlotPhotoScale(photo, slot, zoom) {
   return baseScale * zoom;
 }
 
-function createDefaultTransform() {
+function createDefaultTransform(canvasWidth = CANVAS_WIDTH, canvasHeight = CANVAS_HEIGHT) {
   return {
-    x: CANVAS_WIDTH / 2, // 540
-    y: CANVAS_HEIGHT / 2, // 960
+    x: canvasWidth / 2,
+    y: canvasHeight / 2,
     zoom: 1,
     rotationDeg: 0,
     flipX: false,
@@ -102,20 +121,20 @@ function normalizeRotationDeg(deg) {
 /**
  * Compute base cover scale so default zoom=1 fills 1080 × 1920 completely.
  */
-function getPhotoScale(photo, zoom) {
-  const baseScale = Math.max(CANVAS_WIDTH / photo.width, CANVAS_HEIGHT / photo.height);
+function getPhotoScale(photo, zoom, canvasWidth = CANVAS_WIDTH, canvasHeight = CANVAS_HEIGHT) {
+  const baseScale = Math.max(canvasWidth / photo.width, canvasHeight / photo.height);
   return baseScale * zoom;
 }
 
 /**
- * Render photo behind fixed frame onto a 1080 × 1920 CanvasRenderingContext2D.
+ * Render photo behind fixed frame onto a CanvasRenderingContext2D.
  * No checkerboard, no UI overlays, no watermarks — pure artwork composition.
  */
-function renderFrameBadgeText(ctx, badgeText) {
+function renderFrameBadgeText(ctx, badgeText, badgeConfig = FRAME_5_BADGES) {
   if (!badgeText) return;
   const entries = [
-    { text: (badgeText.line1 || '').trim(), cfg: FRAME_5_BADGES.line1, weight: '800' },
-    { text: (badgeText.line2 || '').trim(), cfg: FRAME_5_BADGES.line2, weight: '700' },
+    { text: (badgeText.line1 || '').trim(), cfg: badgeConfig.line1, weight: '800' },
+    { text: (badgeText.line2 || '').trim(), cfg: badgeConfig.line2, weight: '700' },
   ];
 
   for (const item of entries) {
@@ -137,14 +156,16 @@ function renderFrameBadgeText(ctx, badgeText) {
   }
 }
 
-function renderComposition(ctx, photo, frameImage, transform, badgeText = null) {
+function renderComposition(ctx, photo, frameImage, transform, badgeText = null, canvasDims = null) {
+  const cw = canvasDims?.width || CANVAS_WIDTH;
+  const ch = canvasDims?.height || CANVAS_HEIGHT;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  ctx.clearRect(0, 0, cw, ch);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
   if (photo && photo.source) {
-    const s = getPhotoScale(photo, transform.zoom);
+    const s = getPhotoScale(photo, transform.zoom, cw, ch);
     const rad = (transform.rotationDeg * Math.PI) / 180;
 
     ctx.save();
@@ -156,10 +177,11 @@ function renderComposition(ctx, photo, frameImage, transform, badgeText = null) 
   }
 
   if (frameImage) {
-    ctx.drawImage(frameImage, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.drawImage(frameImage, 0, 0, cw, ch);
   }
   if (badgeText) {
-    renderFrameBadgeText(ctx, badgeText);
+    const badgeCfg = ch === CANVAS_HEIGHT_4X5 ? FRAME_5_BADGES_4X5 : FRAME_5_BADGES;
+    renderFrameBadgeText(ctx, badgeText, badgeCfg);
   }
 }
 
@@ -208,14 +230,16 @@ function getGrayscalePhotoSource(photo) {
  * - Outside colorBox: Black & White (grayscale)
  * - Inside colorBox (cutout window): Full Color
  */
-function renderSplitColorComposition(ctx, photo, frameImage, transform, colorBox, badgeText = null) {
+function renderSplitColorComposition(ctx, photo, frameImage, transform, colorBox, badgeText = null, canvasDims = null) {
+  const cw = canvasDims?.width || CANVAS_WIDTH;
+  const ch = canvasDims?.height || CANVAS_HEIGHT;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  ctx.clearRect(0, 0, cw, ch);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
   if (photo && photo.source) {
-    const s = getPhotoScale(photo, transform.zoom);
+    const s = getPhotoScale(photo, transform.zoom, cw, ch);
     const rad = (transform.rotationDeg * Math.PI) / 180;
     const sx = s * (transform.flipX ? -1 : 1);
     const sy = s * (transform.flipY ? -1 : 1);
@@ -242,10 +266,11 @@ function renderSplitColorComposition(ctx, photo, frameImage, transform, colorBox
   }
 
   if (frameImage) {
-    ctx.drawImage(frameImage, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.drawImage(frameImage, 0, 0, cw, ch);
   }
   if (badgeText) {
-    renderFrameBadgeText(ctx, badgeText);
+    const badgeCfg = ch === CANVAS_HEIGHT_4X5 ? FRAME_5_BADGES_4X5 : FRAME_5_BADGES;
+    renderFrameBadgeText(ctx, badgeText, badgeCfg);
   }
 }
 
@@ -268,14 +293,24 @@ function drawRoundedRectPath(ctx, x, y, w, h, r) {
  * Render 4-slot collage (Frame 3): each slot clips its own photo behind the frame.
  * When showGuides is true (live preview only), draws subtle slot labels & active highlight.
  */
-function renderCollageComposition(ctx, slots, frameImage, activeSlotIndex, showGuides) {
+function renderCollageComposition(
+  ctx,
+  slots,
+  frameImage,
+  activeSlotIndex,
+  showGuides,
+  slotDefs = FRAME_3_SLOTS,
+  canvasDims = null,
+) {
+  const cw = canvasDims?.width || CANVAS_WIDTH;
+  const ch = canvasDims?.height || CANVAS_HEIGHT;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  ctx.clearRect(0, 0, cw, ch);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  for (let i = 0; i < FRAME_3_SLOTS.length; i += 1) {
-    const slot = FRAME_3_SLOTS[i];
+  for (let i = 0; i < slotDefs.length; i += 1) {
+    const slot = slotDefs[i];
     const slotState = slots[i];
     if (!slotState || !slotState.photo || !slotState.photo.source) continue;
 
@@ -296,12 +331,12 @@ function renderCollageComposition(ctx, slots, frameImage, activeSlotIndex, showG
   }
 
   if (frameImage) {
-    ctx.drawImage(frameImage, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.drawImage(frameImage, 0, 0, cw, ch);
   }
 
   if (showGuides) {
-    for (let i = 0; i < FRAME_3_SLOTS.length; i += 1) {
-      const slot = FRAME_3_SLOTS[i];
+    for (let i = 0; i < slotDefs.length; i += 1) {
+      const slot = slotDefs[i];
       const slotState = slots[i];
       const isActive = i === activeSlotIndex;
       const isEmpty = !slotState || !slotState.photo;
@@ -341,12 +376,14 @@ function renderCollageComposition(ctx, slots, frameImage, activeSlotIndex, showG
  * Verify that the transformed photo covers the frame's primary transparent window.
  * Uses exact inverse transform from canvas coordinates back to photo local coordinates.
  */
-function checkPhotoCoverage(photo, maskPoints, transform) {
+function checkPhotoCoverage(photo, maskPoints, transform, canvasDims = null) {
   if (!photo || !photo.source) {
     return { covered: false, uncoveredRatio: 1 };
   }
 
-  const s = getPhotoScale(photo, transform.zoom);
+  const cw = canvasDims?.width || CANVAS_WIDTH;
+  const ch = canvasDims?.height || CANVAS_HEIGHT;
+  const s = getPhotoScale(photo, transform.zoom, cw, ch);
   if (!Number.isFinite(s) || s <= 0) {
     return { covered: false, uncoveredRatio: 1 };
   }
@@ -361,9 +398,9 @@ function checkPhotoCoverage(photo, maskPoints, transform) {
   if (!maskPoints || maskPoints.length < 2) {
     const corners = [
       [0, 0],
-      [CANVAS_WIDTH, 0],
-      [CANVAS_WIDTH, CANVAS_HEIGHT],
-      [0, CANVAS_HEIGHT],
+      [cw, 0],
+      [cw, ch],
+      [0, ch],
     ];
     for (const [cx, cy] of corners) {
       const dx = cx - transform.x;
@@ -422,21 +459,25 @@ function exportCompositionPngSync(
   transform,
   colorBox = null,
   badgeText = null,
+  canvasDims = null,
+  slotDefs = FRAME_3_SLOTS,
 ) {
+  const cw = canvasDims?.width || CANVAS_WIDTH;
+  const ch = canvasDims?.height || CANVAS_HEIGHT;
   const exportCanvas = document.createElement('canvas');
-  exportCanvas.width = CANVAS_WIDTH;
-  exportCanvas.height = CANVAS_HEIGHT;
+  exportCanvas.width = cw;
+  exportCanvas.height = ch;
   const ctx = exportCanvas.getContext('2d');
   if (!ctx) {
     throw new Error('Gagal membuat canvas ekspor.');
   }
 
   if (Array.isArray(photoOrSlots)) {
-    renderCollageComposition(ctx, photoOrSlots, frameImage, -1, false);
+    renderCollageComposition(ctx, photoOrSlots, frameImage, -1, false, slotDefs, canvasDims);
   } else if (colorBox) {
-    renderSplitColorComposition(ctx, photoOrSlots, frameImage, transform, colorBox);
+    renderSplitColorComposition(ctx, photoOrSlots, frameImage, transform, colorBox, badgeText, canvasDims);
   } else {
-    renderComposition(ctx, photoOrSlots, frameImage, transform, badgeText);
+    renderComposition(ctx, photoOrSlots, frameImage, transform, badgeText, canvasDims);
   }
 
   const dataUrl = exportCanvas.toDataURL('image/png');
@@ -450,7 +491,7 @@ function exportCompositionPngSync(
 }
 
 /**
- * Render final 1080 × 1920 PNG Blob on an isolated offscreen export canvas.
+ * Render final PNG Blob on an isolated offscreen export canvas.
  */
 function exportCompositionPng(
   photoOrSlots,
@@ -458,12 +499,16 @@ function exportCompositionPng(
   transform,
   colorBox = null,
   badgeText = null,
+  canvasDims = null,
+  slotDefs = FRAME_3_SLOTS,
 ) {
   return new Promise((resolve, reject) => {
     try {
+      const cw = canvasDims?.width || CANVAS_WIDTH;
+      const ch = canvasDims?.height || CANVAS_HEIGHT;
       const exportCanvas = document.createElement('canvas');
-      exportCanvas.width = CANVAS_WIDTH;
-      exportCanvas.height = CANVAS_HEIGHT;
+      exportCanvas.width = cw;
+      exportCanvas.height = ch;
       const ctx = exportCanvas.getContext('2d');
       if (!ctx) {
         reject(new Error('Gagal membuat canvas ekspor.'));
@@ -471,11 +516,11 @@ function exportCompositionPng(
       }
 
       if (Array.isArray(photoOrSlots)) {
-        renderCollageComposition(ctx, photoOrSlots, frameImage, -1, false);
+        renderCollageComposition(ctx, photoOrSlots, frameImage, -1, false, slotDefs, canvasDims);
       } else if (colorBox) {
-        renderSplitColorComposition(ctx, photoOrSlots, frameImage, transform, colorBox);
+        renderSplitColorComposition(ctx, photoOrSlots, frameImage, transform, colorBox, badgeText, canvasDims);
       } else {
-        renderComposition(ctx, photoOrSlots, frameImage, transform, badgeText);
+        renderComposition(ctx, photoOrSlots, frameImage, transform, badgeText, canvasDims);
       }
 
       exportCanvas.toBlob(
@@ -509,9 +554,25 @@ function exportCompositionPng(
 
 const EXPECTED_WIDTH = CANVAS_WIDTH;
 const EXPECTED_HEIGHT = CANVAS_HEIGHT;
-const MASK_W = Math.round(EXPECTED_WIDTH / MASK_SCALE); // 108
-const MASK_H = Math.round(EXPECTED_HEIGHT / MASK_SCALE); // 192
+const EXPECTED_HEIGHT_4X5 = CANVAS_HEIGHT_4X5;
 const MIN_TRANSPARENT_RATIO = 0.03; // At least 3% genuine transparent area for a photo window
+
+let fileBundle4x5Promise = null;
+
+function loadFileBundle4x5() {
+  if (typeof window !== 'undefined' && window.FILE_PROTOCOL_FRAMES_4X5) {
+    return Promise.resolve(window.FILE_PROTOCOL_FRAMES_4X5);
+  }
+  if (fileBundle4x5Promise) return fileBundle4x5Promise;
+  fileBundle4x5Promise = new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = './src/bundle-4x5.js';
+    script.onload = () => resolve(window.FILE_PROTOCOL_FRAMES_4X5 || {});
+    script.onerror = () => resolve({});
+    document.head.appendChild(script);
+  });
+  return fileBundle4x5Promise;
+}
 
 const FALLBACK_SLOTS = [
   { id: 'frame-01', label: 'Frame 1', src: './assets/frames/frame-01.png', width: 1080, height: 1920, enabled: true },
@@ -559,21 +620,23 @@ function loadImage(url) {
  * 2) Finds significant transparent connected components (the photo window(s))
  *    so tiny anti-aliased edge transparency does not falsely trigger coverage warnings.
  */
-function analyzeFrameAlpha(img) {
+function analyzeFrameAlpha(img, expectedWidth = EXPECTED_WIDTH, expectedHeight = EXPECTED_HEIGHT) {
+  const maskW = Math.round(expectedWidth / MASK_SCALE);
+  const maskH = Math.round(expectedHeight / MASK_SCALE);
   const canvas = document.createElement('canvas');
-  canvas.width = MASK_W;
-  canvas.height = MASK_H;
+  canvas.width = maskW;
+  canvas.height = maskH;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) {
     throw new Error('Canvas 2D context tidak tersedia.');
   }
 
-  ctx.clearRect(0, 0, MASK_W, MASK_H);
-  ctx.drawImage(img, 0, 0, MASK_W, MASK_H);
+  ctx.clearRect(0, 0, maskW, maskH);
+  ctx.drawImage(img, 0, 0, maskW, maskH);
 
   let imageData;
   try {
-    imageData = ctx.getImageData(0, 0, MASK_W, MASK_H);
+    imageData = ctx.getImageData(0, 0, maskW, maskH);
   } catch {
     if (window.location.protocol === 'file:') {
       return {
@@ -586,7 +649,7 @@ function analyzeFrameAlpha(img) {
   }
 
   const data = imageData.data;
-  const totalPixels = MASK_W * MASK_H;
+  const totalPixels = maskW * maskH;
   const isTransparent = new Uint8Array(totalPixels);
   let transparentCount = 0;
 
@@ -625,8 +688,8 @@ function analyzeFrameAlpha(img) {
     while (head < tail) {
       const idx = queue[head++];
       pixels.push(idx);
-      const x = idx % MASK_W;
-      const y = (idx - x) / MASK_W;
+      const x = idx % maskW;
+      const y = (idx - x) / maskW;
 
       if (x > 0) {
         const left = idx - 1;
@@ -635,7 +698,7 @@ function analyzeFrameAlpha(img) {
           queue[tail++] = left;
         }
       }
-      if (x < MASK_W - 1) {
+      if (x < maskW - 1) {
         const right = idx + 1;
         if (isTransparent[right] && !visited[right]) {
           visited[right] = 1;
@@ -643,14 +706,14 @@ function analyzeFrameAlpha(img) {
         }
       }
       if (y > 0) {
-        const up = idx - MASK_W;
+        const up = idx - maskW;
         if (isTransparent[up] && !visited[up]) {
           visited[up] = 1;
           queue[tail++] = up;
         }
       }
-      if (y < MASK_H - 1) {
-        const down = idx + MASK_W;
+      if (y < maskH - 1) {
+        const down = idx + maskW;
         if (isTransparent[down] && !visited[down]) {
           visited[down] = 1;
           queue[tail++] = down;
@@ -676,21 +739,21 @@ function analyzeFrameAlpha(img) {
   }
 
   const points = [];
-  for (let y = 0; y < MASK_H; y += 1) {
-    for (let x = 0; x < MASK_W; x += 1) {
-      const idx = y * MASK_W + x;
+  for (let y = 0; y < maskH; y += 1) {
+    for (let x = 0; x < maskW; x += 1) {
+      const idx = y * maskW + x;
       if (!regionSet[idx]) continue;
 
       // Check if interior or border pixel; keep interior points for crisp coverage check
       const isInterior =
         x > 0 &&
-        x < MASK_W - 1 &&
+        x < maskW - 1 &&
         y > 0 &&
-        y < MASK_H - 1 &&
+        y < maskH - 1 &&
         regionSet[idx - 1] &&
         regionSet[idx + 1] &&
-        regionSet[idx - MASK_W] &&
-        regionSet[idx + MASK_W];
+        regionSet[idx - maskW] &&
+        regionSet[idx + maskW];
 
       if (isInterior) {
         points.push((x + 0.5) * MASK_SCALE, (y + 0.5) * MASK_SCALE);
@@ -702,8 +765,8 @@ function analyzeFrameAlpha(img) {
   if (points.length === 0) {
     for (let i = 0; i < totalPixels; i += 1) {
       if (regionSet[i]) {
-        const x = i % MASK_W;
-        const y = (i - x) / MASK_W;
+        const x = i % maskW;
+        const y = (i - x) / maskW;
         points.push((x + 0.5) * MASK_SCALE, (y + 0.5) * MASK_SCALE);
       }
     }
@@ -741,6 +804,8 @@ async function loadAndValidateFrames() {
       const label =
         typeof item?.label === 'string' && item.label.trim() ? item.label.trim() : `Frame ${index + 1}`;
       const src = typeof item?.src === 'string' ? item.src.trim() : '';
+      const rawSrc4x5 = typeof item?.src4x5 === 'string' ? item.src4x5.trim() : '';
+      const src4x5 = rawSrc4x5 ? resolveAssetUrl(rawSrc4x5) : '';
       const width = Number(item?.width) || EXPECTED_WIDTH;
       const height = Number(item?.height) || EXPECTED_HEIGHT;
       const enabled = item?.enabled !== false;
@@ -802,6 +867,7 @@ async function loadAndValidateFrames() {
           id,
           label,
           src: resolvedUrl,
+          src4x5,
           width: EXPECTED_WIDTH,
           height: EXPECTED_HEIGHT,
           enabled: true,
@@ -809,6 +875,9 @@ async function loadAndValidateFrames() {
           reason: '',
           image: img,
           mask: analysis.points,
+          image4x5: null,
+          mask4x5: null,
+          _loading4x5: null,
         };
       } catch (err) {
         return {
@@ -828,6 +897,43 @@ async function loadAndValidateFrames() {
   );
 
   return results;
+}
+
+/**
+ * Lazily load and validate a frame's 4:5 (1080 × 1350) variant on demand.
+ */
+async function ensureFrame4x5Loaded(frame) {
+  if (!frame || !frame.src4x5) return null;
+  if (frame.image4x5) return frame.image4x5;
+  if (frame._loading4x5) return frame._loading4x5;
+
+  frame._loading4x5 = (async () => {
+    try {
+      const isFileProtocol = window.location.protocol === 'file:';
+      let inlineDataUrl = null;
+      if (isFileProtocol) {
+        const bundleMap = await loadFileBundle4x5();
+        inlineDataUrl = bundleMap?.[frame.id] || null;
+      }
+      const img = await loadImage(inlineDataUrl || frame.src4x5);
+      if (img.naturalWidth !== EXPECTED_WIDTH || img.naturalHeight !== EXPECTED_HEIGHT_4X5) {
+        return null;
+      }
+      const analysis = analyzeFrameAlpha(img, EXPECTED_WIDTH, EXPECTED_HEIGHT_4X5);
+      if (!analysis.hasAlphaWindow) {
+        return null;
+      }
+      frame.image4x5 = img;
+      frame.mask4x5 = analysis.points;
+      return img;
+    } catch {
+      return null;
+    } finally {
+      frame._loading4x5 = null;
+    }
+  })();
+
+  return frame._loading4x5;
 }
 
 
@@ -1062,6 +1168,7 @@ const state = {
   framesLoaded: false,
   selectedFrameId: null,
   lastEditedFrameId: null,
+  aspectRatio: '9x16', // '9x16' | '4x5'
   photo: null,
   transform: createDefaultTransform(),
   collageSlots: FRAME_3_SLOTS.map((slot) => ({
@@ -1095,9 +1202,11 @@ const dom = {
   framesUnavailableAlert: document.getElementById('frames-unavailable-alert'),
   selectHint: document.getElementById('select-hint'),
   btnContinue: document.getElementById('btn-continue'),
+  btnRatioToggleSelect: document.getElementById('btn-ratio-toggle-select'),
 
   // Step 02
   editorFrameLabel: document.getElementById('editor-frame-label'),
+  btnRatioToggleEdit: document.getElementById('btn-ratio-toggle-edit'),
   canvasStage: document.getElementById('canvas-stage'),
   editorCanvas: document.getElementById('editor-canvas'),
   stageEmptyOverlay: document.getElementById('stage-empty-overlay'),
@@ -1146,7 +1255,9 @@ const dom = {
   cameraCaptureBtn: document.getElementById('camera-capture-btn'),
 
   // Step 03
+  sharePreviewFrame: document.getElementById('share-preview-frame'),
   sharePreviewImg: document.getElementById('share-preview-img'),
+  sharePreviewNote: document.getElementById('share-preview-note'),
   igHandleField: document.getElementById('ig-handle-field'),
   btnCopyHandle: document.getElementById('btn-copy-handle'),
   copyFeedback: document.getElementById('copy-feedback'),
@@ -1226,6 +1337,22 @@ function setMobileEditorTab(tabName) {
   });
 }
 
+function getActiveDims() {
+  return getCanvasDimensions(state.aspectRatio);
+}
+
+function getActiveCollageSlots() {
+  return state.aspectRatio === '4x5' ? FRAME_3_SLOTS_4X5 : FRAME_3_SLOTS;
+}
+
+function getActiveFrameImage(frame) {
+  if (!frame) return null;
+  if (state.aspectRatio === '4x5') {
+    return frame.image4x5 || frame.image;
+  }
+  return frame.image;
+}
+
 function isCollageFrame() {
   return state.selectedFrameId === 'frame-03';
 }
@@ -1239,7 +1366,8 @@ function getActivePhoto() {
 
 function getActiveTransform() {
   if (isCollageFrame()) {
-    return state.collageSlots[state.activeSlotIndex]?.transform || createDefaultSlotTransform(FRAME_3_SLOTS[0]);
+    const slots = getActiveCollageSlots();
+    return state.collageSlots[state.activeSlotIndex]?.transform || createDefaultSlotTransform(slots[0]);
   }
   return state.transform;
 }
@@ -1262,11 +1390,68 @@ function isPhotoStillReferenced(target) {
 }
 
 function getActiveColorBox() {
-  return state.selectedFrameId === 'frame-04' ? FRAME_4_COLOR_BOX : null;
+  if (state.selectedFrameId !== 'frame-04') return null;
+  return state.aspectRatio === '4x5' ? FRAME_4_COLOR_BOX_4X5 : FRAME_4_COLOR_BOX;
 }
 
 function getActiveBadgeText() {
   return state.selectedFrameId === 'frame-05' ? state.badgeText : null;
+}
+
+async function setAspectRatio(nextRatio) {
+  const normalized = nextRatio === '4x5' ? '4x5' : '9x16';
+  if (state.aspectRatio === normalized) return;
+  state.aspectRatio = normalized;
+  const is4x5 = normalized === '4x5';
+  const dims = getActiveDims();
+  const activeSlots = getActiveCollageSlots();
+
+  [dom.btnRatioToggleSelect, dom.btnRatioToggleEdit].forEach((btn) => {
+    if (!btn) return;
+    btn.classList.toggle('is-active', is4x5);
+    btn.setAttribute('aria-pressed', is4x5 ? 'true' : 'false');
+    btn.title = is4x5 ? 'Kembali ke rasio utama 9:16' : 'Opsional: Versi 4:5 (Feed IG)';
+  });
+
+  dom.canvasStage.classList.toggle('is-4x5', is4x5);
+  dom.editorCanvas.width = dims.width;
+  dom.editorCanvas.height = dims.height;
+  if (dom.sharePreviewFrame) {
+    dom.sharePreviewFrame.classList.toggle('is-4x5', is4x5);
+  }
+  if (dom.sharePreviewNote) {
+    dom.sharePreviewNote.textContent = is4x5
+      ? 'PNG 1080 × 1350 px (Feed IG 4:5) · Di perangkat iOS, tekan lama gambar untuk menyimpan.'
+      : 'PNG 1080 × 1920 px · Di perangkat iOS, tekan lama gambar untuk menyimpan.';
+  }
+
+  dom.frameGrid.querySelectorAll('.frame-card[data-frame-id]').forEach((card) => {
+    const frame = state.frames.find((f) => f.id === card.dataset.frameId);
+    const media = card.querySelector('.frame-card__media');
+    const img = card.querySelector('.frame-card__img');
+    const sub = card.querySelector('.frame-card__placeholder-sub');
+    if (media) media.classList.toggle('is-4x5', is4x5);
+    if (img && frame) {
+      img.src = is4x5 && frame.src4x5 ? frame.src4x5 : frame.src;
+    }
+    if (sub) {
+      sub.textContent = is4x5 ? '4:5 · 1080 × 1350 px' : '9:16 · 1080 × 1920 px';
+    }
+  });
+
+  state.transform = createDefaultTransform(dims.width, dims.height);
+  state.collageSlots.forEach((slotState, idx) => {
+    slotState.transform = createDefaultSlotTransform(activeSlots[idx]);
+  });
+  revokeOutput();
+
+  const frame = getSelectedFrame();
+  if (is4x5 && frame && !frame.image4x5) {
+    await ensureFrame4x5Loaded(frame);
+  }
+  renderEditorVariants();
+  scheduleCanvasRender();
+  syncEditorControls();
 }
 
 function safeDisposePhoto(target) {
@@ -1289,7 +1474,7 @@ function disposePhoto() {
   state.collageSlots.forEach((slotState, idx) => {
     if (slotState.photo) toDispose.add(slotState.photo);
     slotState.photo = null;
-    slotState.transform = createDefaultSlotTransform(FRAME_3_SLOTS[idx]);
+    slotState.transform = createDefaultSlotTransform(getActiveCollageSlots()[idx]);
   });
   state.activeSlotIndex = 0;
   toDispose.forEach((p) => {
@@ -1553,7 +1738,7 @@ function renderFrameCards() {
 
       const sub = document.createElement('p');
       sub.className = 'frame-card__placeholder-sub';
-      sub.textContent = '9:16 · 1080 × 1920 px';
+      sub.textContent = state.aspectRatio === '4x5' ? '4:5 · 1080 × 1350 px' : '9:16 · 1080 × 1920 px';
 
       placeholder.append(iconWrap, text, sub);
       media.appendChild(placeholder);
@@ -1706,18 +1891,26 @@ function onEnterEditStep() {
   // reset transform to auto-fit for the new frame & invalidate previous export.
   // If same frame, preserve transform!
   if (state.lastEditedFrameId && state.lastEditedFrameId !== frame.id) {
+    const dims = getActiveDims();
+    const activeSlots = getActiveCollageSlots();
     if (frame.id === 'frame-03' && state.photo && getFilledCollageCount() === 0) {
       state.collageSlots[0].photo = state.photo;
-      state.collageSlots[0].transform = createDefaultSlotTransform(FRAME_3_SLOTS[0]);
+      state.collageSlots[0].transform = createDefaultSlotTransform(activeSlots[0]);
       state.activeSlotIndex = 0;
     } else if (frame.id !== 'frame-03' && !state.photo) {
       const firstSlot = state.collageSlots.find((s) => Boolean(s.photo));
       if (firstSlot) state.photo = firstSlot.photo;
     }
-    state.transform = createDefaultTransform();
+    state.transform = createDefaultTransform(dims.width, dims.height);
     revokeOutput();
   }
   state.lastEditedFrameId = frame.id;
+
+  if (state.aspectRatio === '4x5' && !frame.image4x5) {
+    ensureFrame4x5Loaded(frame).then(() => {
+      scheduleCanvasRender();
+    });
+  }
 
   scheduleCanvasRender();
   renderEditorVariants();
@@ -1748,7 +1941,7 @@ function renderEditorVariants() {
 
     if (isReady) {
       const img = document.createElement('img');
-      img.src = frame.src;
+      img.src = state.aspectRatio === '4x5' && frame.src4x5 ? frame.src4x5 : frame.src;
       img.alt = frame.label;
       img.className = 'variant-thumb__img';
       img.decoding = 'async';
@@ -1906,12 +2099,16 @@ function performCanvasRender() {
   const frame = getSelectedFrame();
   if (!frame || !editorCtx) return;
 
+  const dims = getActiveDims();
+  const frameImg = getActiveFrameImage(frame);
+  const slotDefs = getActiveCollageSlots();
+
   if (isCollageFrame()) {
-    renderCollageComposition(editorCtx, state.collageSlots, frame.image, state.activeSlotIndex, true);
+    renderCollageComposition(editorCtx, state.collageSlots, frameImg, state.activeSlotIndex, true, slotDefs, dims);
   } else if (getActiveColorBox()) {
-    renderSplitColorComposition(editorCtx, state.photo, frame.image, state.transform, getActiveColorBox());
+    renderSplitColorComposition(editorCtx, state.photo, frameImg, state.transform, getActiveColorBox(), null, dims);
   } else {
-    renderComposition(editorCtx, state.photo, frame.image, state.transform, getActiveBadgeText());
+    renderComposition(editorCtx, state.photo, frameImg, state.transform, getActiveBadgeText(), dims);
   }
 
   dom.btnDownloadHd.disabled = !isEditorReadyForExport() || state.busy;
@@ -1962,8 +2159,9 @@ function syncEditorControls() {
 
   dom.qualityHint.hidden = !(hasPhoto && activePhoto.lowResWarning);
   if (hasPhoto && activePhoto.lowResWarning) {
+    const dims = getActiveDims();
     dom.qualityHint.textContent =
-      'Resolusi foto cukup kecil; hasil akhir tetap berukuran 1080 × 1920 px.';
+      `Resolusi foto cukup kecil; hasil akhir tetap berukuran ${dims.width} × ${dims.height} px.`;
   }
 
   // Zoom UI
@@ -2045,7 +2243,7 @@ function renderEditorVariants() {
 
     if (isReady) {
       const img = document.createElement('img');
-      img.src = frame.src;
+      img.src = state.aspectRatio === '4x5' && frame.src4x5 ? frame.src4x5 : frame.src;
       img.alt = frame.label;
       img.className = 'variant-thumb__img';
       img.decoding = 'async';
@@ -2192,11 +2390,13 @@ async function captureFromCamera() {
 }
 
 function resetPhotoTransform() {
+  const dims = getActiveDims();
+  const activeSlots = getActiveCollageSlots();
   if (isCollageFrame()) {
     const idx = state.activeSlotIndex;
-    state.collageSlots[idx].transform = createDefaultSlotTransform(FRAME_3_SLOTS[idx]);
+    state.collageSlots[idx].transform = createDefaultSlotTransform(activeSlots[idx]);
   } else {
-    state.transform = createDefaultTransform();
+    state.transform = createDefaultTransform(dims.width, dims.height);
   }
   revokeOutput();
   dom.exportError.hidden = true;
@@ -2224,7 +2424,7 @@ function renderEditorVariants() {
 
     if (isReady) {
       const img = document.createElement('img');
-      img.src = frame.src;
+      img.src = state.aspectRatio === '4x5' && frame.src4x5 ? frame.src4x5 : frame.src;
       img.alt = frame.label;
       img.className = 'variant-thumb__img';
       img.decoding = 'async';
@@ -2384,16 +2584,17 @@ async function processSelectedPhotoFile(file) {
       const idx = state.activeSlotIndex;
       const prevPhoto = state.collageSlots[idx].photo;
       state.collageSlots[idx].photo = decoded;
-      state.collageSlots[idx].transform = createDefaultSlotTransform(FRAME_3_SLOTS[idx]);
+      state.collageSlots[idx].transform = createDefaultSlotTransform(getActiveCollageSlots()[idx]);
       safeDisposePhoto(prevPhoto);
       const nextEmpty = state.collageSlots.findIndex((s) => !s.photo);
       if (nextEmpty !== -1) {
         state.activeSlotIndex = nextEmpty;
       }
     } else {
+      const dims = getActiveDims();
       const prevPhoto = state.photo;
       state.photo = decoded;
-      state.transform = createDefaultTransform();
+      state.transform = createDefaultTransform(dims.width, dims.height);
       safeDisposePhoto(prevPhoto);
     }
     performCanvasRender();
@@ -2428,9 +2629,11 @@ function handleStagePointerDown(event) {
   if (isCollageFrame()) {
     const rect = dom.canvasStage.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) {
-      const cx = ((event.clientX - rect.left) / rect.width) * CANVAS_WIDTH;
-      const cy = ((event.clientY - rect.top) / rect.height) * CANVAS_HEIGHT;
-      const hitIdx = FRAME_3_SLOTS.findIndex(
+      const dims = getActiveDims();
+      const activeSlots = getActiveCollageSlots();
+      const cx = ((event.clientX - rect.left) / rect.width) * dims.width;
+      const cy = ((event.clientY - rect.top) / rect.height) * dims.height;
+      const hitIdx = activeSlots.findIndex(
         (s) => cx >= s.x && cx <= s.x + s.width && cy >= s.y && cy <= s.y + s.height,
       );
       if (hitIdx !== -1 && hitIdx !== state.activeSlotIndex) {
@@ -2490,8 +2693,9 @@ function handleStagePointerMove(event) {
 
   const rect = dom.canvasStage.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return;
-  const scaleX = CANVAS_WIDTH / rect.width;
-  const scaleY = CANVAS_HEIGHT / rect.height;
+  const dims = getActiveDims();
+  const scaleX = dims.width / rect.width;
+  const scaleY = dims.height / rect.height;
 
   if (activePointers.size === 2 && pinchAnchor) {
     const pts = Array.from(activePointers.values());
@@ -2615,20 +2819,27 @@ async function handleExportAndDownload() {
   setBusy(true, 'Menyiapkan Twibbon HD...');
 
   try {
+    if (state.aspectRatio === '4x5' && !frame.image4x5) {
+      await ensureFrame4x5Loaded(frame);
+    }
     const source = isCollageFrame() ? state.collageSlots : state.photo;
     const colorBox = getActiveColorBox();
     const badgeText = getActiveBadgeText();
+    const dims = getActiveDims();
+    const slotDefs = getActiveCollageSlots();
+    const frameImg = getActiveFrameImage(frame);
     let blob;
     try {
       // Synchronous export keeps iOS user gesture alive for direct download
-      blob = exportCompositionPngSync(source, frame.image, state.transform, colorBox, badgeText);
+      blob = exportCompositionPngSync(source, frameImg, state.transform, colorBox, badgeText, dims, slotDefs);
     } catch {
-      blob = await exportCompositionPng(source, frame.image, state.transform, colorBox, badgeText);
+      blob = await exportCompositionPng(source, frameImg, state.transform, colorBox, badgeText, dims, slotDefs);
     }
     revokeOutput();
 
     const safeFrameId = frame.id.replace(/[^a-zA-Z0-9_-]/g, '');
-    const filename = `HOF-2027-${safeFrameId || 'frame'}.png`;
+    const ratioSuffix = state.aspectRatio === '4x5' ? '-4x5' : '';
+    const filename = `HOF-2027-${safeFrameId || 'frame'}${ratioSuffix}.png`;
     const objectUrl = URL.createObjectURL(blob);
 
     state.outputBlob = blob;
@@ -2742,18 +2953,27 @@ async function handleEditorShare() {
 
   try {
     if (!state.outputBlob) {
+      if (state.aspectRatio === '4x5' && !frame.image4x5) {
+        await ensureFrame4x5Loaded(frame);
+      }
+      const dims = getActiveDims();
+      const slotDefs = getActiveCollageSlots();
+      const frameImg = getActiveFrameImage(frame);
       const blob = await exportCompositionPng(
         isCollageFrame() ? state.collageSlots : state.photo,
-        frame.image,
+        frameImg,
         state.transform,
         getActiveColorBox(),
         getActiveBadgeText(),
+        dims,
+        slotDefs,
       );
       revokeOutput();
       const safeFrameId = frame.id.replace(/[^a-zA-Z0-9_-]/g, '');
+      const ratioSuffix = state.aspectRatio === '4x5' ? '-4x5' : '';
       state.outputBlob = blob;
       state.outputUrl = URL.createObjectURL(blob);
-      state.outputFilename = `HOF-2027-${safeFrameId}.png`;
+      state.outputFilename = `HOF-2027-${safeFrameId}${ratioSuffix}.png`;
     }
 
     dom.sharePreviewImg.src = state.outputUrl;
@@ -2823,7 +3043,8 @@ function handleStartOver() {
   revokeOutput();
   state.selectedFrameId = null;
   state.lastEditedFrameId = null;
-  state.transform = createDefaultTransform();
+  const dims = getActiveDims();
+  state.transform = createDefaultTransform(dims.width, dims.height);
   state.badgeText = { line1: '', line2: '' };
   if (dom.inputBadge1) dom.inputBadge1.value = '';
   if (dom.inputBadge2) dom.inputBadge2.value = '';
@@ -2843,6 +3064,14 @@ function handleStartOver() {
 function bindEvents() {
   // Global notice close
   dom.noticeClose.addEventListener('click', hideNotice);
+
+  // Optional 4:5 (IG Feed) ratio toggle buttons
+  const toggleRatioHandler = () => {
+    if (state.busy) return;
+    setAspectRatio(state.aspectRatio === '4x5' ? '9x16' : '4x5');
+  };
+  dom.btnRatioToggleSelect?.addEventListener('click', toggleRatioHandler);
+  dom.btnRatioToggleEdit?.addEventListener('click', toggleRatioHandler);
 
   // Stepper back-navigation for completed steps
   dom.stepper.addEventListener('click', (event) => {

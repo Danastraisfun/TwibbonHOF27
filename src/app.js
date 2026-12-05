@@ -6,7 +6,7 @@
  * Step 03: Share Your Moment (#/share)
  */
 
-import { loadAndValidateFrames } from './frames.js';
+import { loadAndValidateFrames, ensureFrame4x5Loaded } from './frames.js';
 import { loadUserPhoto, PhotoValidationError } from './photo.js';
 import {
   CANVAS_WIDTH,
@@ -14,7 +14,10 @@ import {
   ZOOM_MIN,
   ZOOM_MAX,
   FRAME_3_SLOTS,
+  FRAME_3_SLOTS_4X5,
   FRAME_4_COLOR_BOX,
+  FRAME_4_COLOR_BOX_4X5,
+  getCanvasDimensions,
   createDefaultTransform,
   createDefaultSlotTransform,
   clampTransform,
@@ -36,6 +39,7 @@ const state = {
   framesLoaded: false,
   selectedFrameId: null,
   lastEditedFrameId: null,
+  aspectRatio: '9x16', // '9x16' | '4x5'
   photo: null,
   transform: createDefaultTransform(),
   collageSlots: FRAME_3_SLOTS.map((slot) => ({
@@ -69,9 +73,11 @@ const dom = {
   framesUnavailableAlert: document.getElementById('frames-unavailable-alert'),
   selectHint: document.getElementById('select-hint'),
   btnContinue: document.getElementById('btn-continue'),
+  btnRatioToggleSelect: document.getElementById('btn-ratio-toggle-select'),
 
   // Step 02
   editorFrameLabel: document.getElementById('editor-frame-label'),
+  btnRatioToggleEdit: document.getElementById('btn-ratio-toggle-edit'),
   canvasStage: document.getElementById('canvas-stage'),
   editorCanvas: document.getElementById('editor-canvas'),
   stageEmptyOverlay: document.getElementById('stage-empty-overlay'),
@@ -120,7 +126,9 @@ const dom = {
   cameraCaptureBtn: document.getElementById('camera-capture-btn'),
 
   // Step 03
+  sharePreviewFrame: document.getElementById('share-preview-frame'),
   sharePreviewImg: document.getElementById('share-preview-img'),
+  sharePreviewNote: document.getElementById('share-preview-note'),
   igHandleField: document.getElementById('ig-handle-field'),
   btnCopyHandle: document.getElementById('btn-copy-handle'),
   copyFeedback: document.getElementById('copy-feedback'),
@@ -200,6 +208,22 @@ function setMobileEditorTab(tabName) {
   });
 }
 
+function getActiveDims() {
+  return getCanvasDimensions(state.aspectRatio);
+}
+
+function getActiveCollageSlots() {
+  return state.aspectRatio === '4x5' ? FRAME_3_SLOTS_4X5 : FRAME_3_SLOTS;
+}
+
+function getActiveFrameImage(frame) {
+  if (!frame) return null;
+  if (state.aspectRatio === '4x5') {
+    return frame.image4x5 || frame.image;
+  }
+  return frame.image;
+}
+
 function isCollageFrame() {
   return state.selectedFrameId === 'frame-03';
 }
@@ -213,7 +237,8 @@ function getActivePhoto() {
 
 function getActiveTransform() {
   if (isCollageFrame()) {
-    return state.collageSlots[state.activeSlotIndex]?.transform || createDefaultSlotTransform(FRAME_3_SLOTS[0]);
+    const slots = getActiveCollageSlots();
+    return state.collageSlots[state.activeSlotIndex]?.transform || createDefaultSlotTransform(slots[0]);
   }
   return state.transform;
 }
@@ -236,11 +261,68 @@ function isPhotoStillReferenced(target) {
 }
 
 function getActiveColorBox() {
-  return state.selectedFrameId === 'frame-04' ? FRAME_4_COLOR_BOX : null;
+  if (state.selectedFrameId !== 'frame-04') return null;
+  return state.aspectRatio === '4x5' ? FRAME_4_COLOR_BOX_4X5 : FRAME_4_COLOR_BOX;
 }
 
 function getActiveBadgeText() {
   return state.selectedFrameId === 'frame-05' ? state.badgeText : null;
+}
+
+async function setAspectRatio(nextRatio) {
+  const normalized = nextRatio === '4x5' ? '4x5' : '9x16';
+  if (state.aspectRatio === normalized) return;
+  state.aspectRatio = normalized;
+  const is4x5 = normalized === '4x5';
+  const dims = getActiveDims();
+  const activeSlots = getActiveCollageSlots();
+
+  [dom.btnRatioToggleSelect, dom.btnRatioToggleEdit].forEach((btn) => {
+    if (!btn) return;
+    btn.classList.toggle('is-active', is4x5);
+    btn.setAttribute('aria-pressed', is4x5 ? 'true' : 'false');
+    btn.title = is4x5 ? 'Kembali ke rasio utama 9:16' : 'Opsional: Versi 4:5 (Feed IG)';
+  });
+
+  dom.canvasStage.classList.toggle('is-4x5', is4x5);
+  dom.editorCanvas.width = dims.width;
+  dom.editorCanvas.height = dims.height;
+  if (dom.sharePreviewFrame) {
+    dom.sharePreviewFrame.classList.toggle('is-4x5', is4x5);
+  }
+  if (dom.sharePreviewNote) {
+    dom.sharePreviewNote.textContent = is4x5
+      ? 'PNG 1080 × 1350 px (Feed IG 4:5) · Di perangkat iOS, tekan lama gambar untuk menyimpan.'
+      : 'PNG 1080 × 1920 px · Di perangkat iOS, tekan lama gambar untuk menyimpan.';
+  }
+
+  dom.frameGrid.querySelectorAll('.frame-card[data-frame-id]').forEach((card) => {
+    const frame = state.frames.find((f) => f.id === card.dataset.frameId);
+    const media = card.querySelector('.frame-card__media');
+    const img = card.querySelector('.frame-card__img');
+    const sub = card.querySelector('.frame-card__placeholder-sub');
+    if (media) media.classList.toggle('is-4x5', is4x5);
+    if (img && frame) {
+      img.src = is4x5 && frame.src4x5 ? frame.src4x5 : frame.src;
+    }
+    if (sub) {
+      sub.textContent = is4x5 ? '4:5 · 1080 × 1350 px' : '9:16 · 1080 × 1920 px';
+    }
+  });
+
+  state.transform = createDefaultTransform(dims.width, dims.height);
+  state.collageSlots.forEach((slotState, idx) => {
+    slotState.transform = createDefaultSlotTransform(activeSlots[idx]);
+  });
+  revokeOutput();
+
+  const frame = getSelectedFrame();
+  if (is4x5 && frame && !frame.image4x5) {
+    await ensureFrame4x5Loaded(frame);
+  }
+  renderEditorVariants();
+  scheduleCanvasRender();
+  syncEditorControls();
 }
 
 function safeDisposePhoto(target) {
@@ -263,7 +345,7 @@ function disposePhoto() {
   state.collageSlots.forEach((slotState, idx) => {
     if (slotState.photo) toDispose.add(slotState.photo);
     slotState.photo = null;
-    slotState.transform = createDefaultSlotTransform(FRAME_3_SLOTS[idx]);
+    slotState.transform = createDefaultSlotTransform(getActiveCollageSlots()[idx]);
   });
   state.activeSlotIndex = 0;
   toDispose.forEach((p) => {
@@ -527,7 +609,7 @@ function renderFrameCards() {
 
       const sub = document.createElement('p');
       sub.className = 'frame-card__placeholder-sub';
-      sub.textContent = '9:16 · 1080 × 1920 px';
+      sub.textContent = state.aspectRatio === '4x5' ? '4:5 · 1080 × 1350 px' : '9:16 · 1080 × 1920 px';
 
       placeholder.append(iconWrap, text, sub);
       media.appendChild(placeholder);
@@ -680,18 +762,26 @@ function onEnterEditStep() {
   // reset transform to auto-fit for the new frame & invalidate previous export.
   // If same frame, preserve transform!
   if (state.lastEditedFrameId && state.lastEditedFrameId !== frame.id) {
+    const dims = getActiveDims();
+    const activeSlots = getActiveCollageSlots();
     if (frame.id === 'frame-03' && state.photo && getFilledCollageCount() === 0) {
       state.collageSlots[0].photo = state.photo;
-      state.collageSlots[0].transform = createDefaultSlotTransform(FRAME_3_SLOTS[0]);
+      state.collageSlots[0].transform = createDefaultSlotTransform(activeSlots[0]);
       state.activeSlotIndex = 0;
     } else if (frame.id !== 'frame-03' && !state.photo) {
       const firstSlot = state.collageSlots.find((s) => Boolean(s.photo));
       if (firstSlot) state.photo = firstSlot.photo;
     }
-    state.transform = createDefaultTransform();
+    state.transform = createDefaultTransform(dims.width, dims.height);
     revokeOutput();
   }
   state.lastEditedFrameId = frame.id;
+
+  if (state.aspectRatio === '4x5' && !frame.image4x5) {
+    ensureFrame4x5Loaded(frame).then(() => {
+      scheduleCanvasRender();
+    });
+  }
 
   scheduleCanvasRender();
   renderEditorVariants();
@@ -722,7 +812,7 @@ function renderEditorVariants() {
 
     if (isReady) {
       const img = document.createElement('img');
-      img.src = frame.src;
+      img.src = state.aspectRatio === '4x5' && frame.src4x5 ? frame.src4x5 : frame.src;
       img.alt = frame.label;
       img.className = 'variant-thumb__img';
       img.decoding = 'async';
@@ -880,12 +970,16 @@ function performCanvasRender() {
   const frame = getSelectedFrame();
   if (!frame || !editorCtx) return;
 
+  const dims = getActiveDims();
+  const frameImg = getActiveFrameImage(frame);
+  const slotDefs = getActiveCollageSlots();
+
   if (isCollageFrame()) {
-    renderCollageComposition(editorCtx, state.collageSlots, frame.image, state.activeSlotIndex, true);
+    renderCollageComposition(editorCtx, state.collageSlots, frameImg, state.activeSlotIndex, true, slotDefs, dims);
   } else if (getActiveColorBox()) {
-    renderSplitColorComposition(editorCtx, state.photo, frame.image, state.transform, getActiveColorBox());
+    renderSplitColorComposition(editorCtx, state.photo, frameImg, state.transform, getActiveColorBox(), null, dims);
   } else {
-    renderComposition(editorCtx, state.photo, frame.image, state.transform, getActiveBadgeText());
+    renderComposition(editorCtx, state.photo, frameImg, state.transform, getActiveBadgeText(), dims);
   }
 
   dom.btnDownloadHd.disabled = !isEditorReadyForExport() || state.busy;
@@ -936,8 +1030,9 @@ function syncEditorControls() {
 
   dom.qualityHint.hidden = !(hasPhoto && activePhoto.lowResWarning);
   if (hasPhoto && activePhoto.lowResWarning) {
+    const dims = getActiveDims();
     dom.qualityHint.textContent =
-      'Resolusi foto cukup kecil; hasil akhir tetap berukuran 1080 × 1920 px.';
+      `Resolusi foto cukup kecil; hasil akhir tetap berukuran ${dims.width} × ${dims.height} px.`;
   }
 
   // Zoom UI
@@ -1019,7 +1114,7 @@ function renderEditorVariants() {
 
     if (isReady) {
       const img = document.createElement('img');
-      img.src = frame.src;
+      img.src = state.aspectRatio === '4x5' && frame.src4x5 ? frame.src4x5 : frame.src;
       img.alt = frame.label;
       img.className = 'variant-thumb__img';
       img.decoding = 'async';
@@ -1166,11 +1261,13 @@ async function captureFromCamera() {
 }
 
 function resetPhotoTransform() {
+  const dims = getActiveDims();
+  const activeSlots = getActiveCollageSlots();
   if (isCollageFrame()) {
     const idx = state.activeSlotIndex;
-    state.collageSlots[idx].transform = createDefaultSlotTransform(FRAME_3_SLOTS[idx]);
+    state.collageSlots[idx].transform = createDefaultSlotTransform(activeSlots[idx]);
   } else {
-    state.transform = createDefaultTransform();
+    state.transform = createDefaultTransform(dims.width, dims.height);
   }
   revokeOutput();
   dom.exportError.hidden = true;
@@ -1198,7 +1295,7 @@ function renderEditorVariants() {
 
     if (isReady) {
       const img = document.createElement('img');
-      img.src = frame.src;
+      img.src = state.aspectRatio === '4x5' && frame.src4x5 ? frame.src4x5 : frame.src;
       img.alt = frame.label;
       img.className = 'variant-thumb__img';
       img.decoding = 'async';
@@ -1358,16 +1455,17 @@ async function processSelectedPhotoFile(file) {
       const idx = state.activeSlotIndex;
       const prevPhoto = state.collageSlots[idx].photo;
       state.collageSlots[idx].photo = decoded;
-      state.collageSlots[idx].transform = createDefaultSlotTransform(FRAME_3_SLOTS[idx]);
+      state.collageSlots[idx].transform = createDefaultSlotTransform(getActiveCollageSlots()[idx]);
       safeDisposePhoto(prevPhoto);
       const nextEmpty = state.collageSlots.findIndex((s) => !s.photo);
       if (nextEmpty !== -1) {
         state.activeSlotIndex = nextEmpty;
       }
     } else {
+      const dims = getActiveDims();
       const prevPhoto = state.photo;
       state.photo = decoded;
-      state.transform = createDefaultTransform();
+      state.transform = createDefaultTransform(dims.width, dims.height);
       safeDisposePhoto(prevPhoto);
     }
     performCanvasRender();
@@ -1402,9 +1500,11 @@ function handleStagePointerDown(event) {
   if (isCollageFrame()) {
     const rect = dom.canvasStage.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) {
-      const cx = ((event.clientX - rect.left) / rect.width) * CANVAS_WIDTH;
-      const cy = ((event.clientY - rect.top) / rect.height) * CANVAS_HEIGHT;
-      const hitIdx = FRAME_3_SLOTS.findIndex(
+      const dims = getActiveDims();
+      const activeSlots = getActiveCollageSlots();
+      const cx = ((event.clientX - rect.left) / rect.width) * dims.width;
+      const cy = ((event.clientY - rect.top) / rect.height) * dims.height;
+      const hitIdx = activeSlots.findIndex(
         (s) => cx >= s.x && cx <= s.x + s.width && cy >= s.y && cy <= s.y + s.height,
       );
       if (hitIdx !== -1 && hitIdx !== state.activeSlotIndex) {
@@ -1464,8 +1564,9 @@ function handleStagePointerMove(event) {
 
   const rect = dom.canvasStage.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return;
-  const scaleX = CANVAS_WIDTH / rect.width;
-  const scaleY = CANVAS_HEIGHT / rect.height;
+  const dims = getActiveDims();
+  const scaleX = dims.width / rect.width;
+  const scaleY = dims.height / rect.height;
 
   if (activePointers.size === 2 && pinchAnchor) {
     const pts = Array.from(activePointers.values());
@@ -1589,20 +1690,27 @@ async function handleExportAndDownload() {
   setBusy(true, 'Menyiapkan Twibbon HD...');
 
   try {
+    if (state.aspectRatio === '4x5' && !frame.image4x5) {
+      await ensureFrame4x5Loaded(frame);
+    }
     const source = isCollageFrame() ? state.collageSlots : state.photo;
     const colorBox = getActiveColorBox();
     const badgeText = getActiveBadgeText();
+    const dims = getActiveDims();
+    const slotDefs = getActiveCollageSlots();
+    const frameImg = getActiveFrameImage(frame);
     let blob;
     try {
       // Synchronous export keeps iOS user gesture alive for direct download
-      blob = exportCompositionPngSync(source, frame.image, state.transform, colorBox, badgeText);
+      blob = exportCompositionPngSync(source, frameImg, state.transform, colorBox, badgeText, dims, slotDefs);
     } catch {
-      blob = await exportCompositionPng(source, frame.image, state.transform, colorBox, badgeText);
+      blob = await exportCompositionPng(source, frameImg, state.transform, colorBox, badgeText, dims, slotDefs);
     }
     revokeOutput();
 
     const safeFrameId = frame.id.replace(/[^a-zA-Z0-9_-]/g, '');
-    const filename = `HOF-2027-${safeFrameId || 'frame'}.png`;
+    const ratioSuffix = state.aspectRatio === '4x5' ? '-4x5' : '';
+    const filename = `HOF-2027-${safeFrameId || 'frame'}${ratioSuffix}.png`;
     const objectUrl = URL.createObjectURL(blob);
 
     state.outputBlob = blob;
@@ -1716,18 +1824,27 @@ async function handleEditorShare() {
 
   try {
     if (!state.outputBlob) {
+      if (state.aspectRatio === '4x5' && !frame.image4x5) {
+        await ensureFrame4x5Loaded(frame);
+      }
+      const dims = getActiveDims();
+      const slotDefs = getActiveCollageSlots();
+      const frameImg = getActiveFrameImage(frame);
       const blob = await exportCompositionPng(
         isCollageFrame() ? state.collageSlots : state.photo,
-        frame.image,
+        frameImg,
         state.transform,
         getActiveColorBox(),
         getActiveBadgeText(),
+        dims,
+        slotDefs,
       );
       revokeOutput();
       const safeFrameId = frame.id.replace(/[^a-zA-Z0-9_-]/g, '');
+      const ratioSuffix = state.aspectRatio === '4x5' ? '-4x5' : '';
       state.outputBlob = blob;
       state.outputUrl = URL.createObjectURL(blob);
-      state.outputFilename = `HOF-2027-${safeFrameId}.png`;
+      state.outputFilename = `HOF-2027-${safeFrameId}${ratioSuffix}.png`;
     }
 
     dom.sharePreviewImg.src = state.outputUrl;
@@ -1797,7 +1914,8 @@ function handleStartOver() {
   revokeOutput();
   state.selectedFrameId = null;
   state.lastEditedFrameId = null;
-  state.transform = createDefaultTransform();
+  const dims = getActiveDims();
+  state.transform = createDefaultTransform(dims.width, dims.height);
   state.badgeText = { line1: '', line2: '' };
   if (dom.inputBadge1) dom.inputBadge1.value = '';
   if (dom.inputBadge2) dom.inputBadge2.value = '';
@@ -1817,6 +1935,14 @@ function handleStartOver() {
 function bindEvents() {
   // Global notice close
   dom.noticeClose.addEventListener('click', hideNotice);
+
+  // Optional 4:5 (IG Feed) ratio toggle buttons
+  const toggleRatioHandler = () => {
+    if (state.busy) return;
+    setAspectRatio(state.aspectRatio === '4x5' ? '9x16' : '4x5');
+  };
+  dom.btnRatioToggleSelect?.addEventListener('click', toggleRatioHandler);
+  dom.btnRatioToggleEdit?.addEventListener('click', toggleRatioHandler);
 
   // Stepper back-navigation for completed steps
   dom.stepper.addEventListener('click', (event) => {

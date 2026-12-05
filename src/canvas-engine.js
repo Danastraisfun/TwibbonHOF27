@@ -6,7 +6,15 @@
 
 export const CANVAS_WIDTH = 1080;
 export const CANVAS_HEIGHT = 1920;
-export const MASK_SCALE = 10; // 108 × 192 analysis grid
+export const CANVAS_HEIGHT_4X5 = 1350;
+export const MASK_SCALE = 10; // 108 × 192 (or 108 × 135) analysis grid
+
+export function getCanvasDimensions(ratio = '9x16') {
+  return {
+    width: CANVAS_WIDTH,
+    height: ratio === '4x5' ? CANVAS_HEIGHT_4X5 : CANVAS_HEIGHT,
+  };
+}
 
 export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 3.0;
@@ -24,24 +32,35 @@ const MAX_ALLOWED_UNCOVERED_RATIO = 0.004; // 0.4% tolerance for hairline anti-a
  * Outside this box renders Black & White; inside cutout renders Full Color.
  */
 export const FRAME_4_COLOR_BOX = { x: 38, y: 384, width: 1008, height: 1157 };
+export const FRAME_4_COLOR_BOX_4X5 = { x: 127, y: 203, width: 823, height: 945 };
 
 /**
- * Editable badge text coordinates for Frame 5 (1080 × 1920).
+ * Editable badge text coordinates for Frame 5 (1080 × 1920 & 1080 × 1350).
  */
 export const FRAME_5_BADGES = {
   line1: { x: 540, y: 1468, maxWidth: 700, fontSize: 42, minFontSize: 22, color: '#881326' },
   line2: { x: 540, y: 1578, maxWidth: 560, fontSize: 28, minFontSize: 16, color: '#074735' },
 };
+export const FRAME_5_BADGES_4X5 = {
+  line1: { x: 540, y: 1053, maxWidth: 700, fontSize: 40, minFontSize: 22, color: '#881326' },
+  line2: { x: 540, y: 1131, maxWidth: 560, fontSize: 26, minFontSize: 16, color: '#074735' },
+};
 
 /**
- * Exact 4 photo window slots for Frame 3 (1080 × 1920 logical coordinates).
- * Each box includes a 6px bleed under the opaque maroon frame border.
+ * Exact 4 photo window slots for Frame 3 (9:16 & 4:5 logical coordinates).
+ * Each box includes a 6px bleed under the opaque frame border.
  */
 export const FRAME_3_SLOTS = [
   { id: 0, label: 'Foto 1', x: 66, y: 418, width: 456, height: 528 },
   { id: 1, label: 'Foto 2', x: 558, y: 150, width: 456, height: 572 },
   { id: 2, label: 'Foto 3', x: 66, y: 974, width: 456, height: 508 },
   { id: 3, label: 'Foto 4', x: 558, y: 754, width: 456, height: 572 },
+];
+export const FRAME_3_SLOTS_4X5 = [
+  { id: 0, label: 'Foto 1', x: 110, y: 294, width: 413, height: 311 },
+  { id: 1, label: 'Foto 2', x: 562, y: 129, width: 411, height: 369 },
+  { id: 2, label: 'Foto 3', x: 108, y: 633, width: 414, height: 312 },
+  { id: 3, label: 'Foto 4', x: 560, y: 527, width: 413, height: 341 },
 ];
 
 export function createDefaultSlotTransform(slot) {
@@ -60,10 +79,10 @@ export function getSlotPhotoScale(photo, slot, zoom) {
   return baseScale * zoom;
 }
 
-export function createDefaultTransform() {
+export function createDefaultTransform(canvasWidth = CANVAS_WIDTH, canvasHeight = CANVAS_HEIGHT) {
   return {
-    x: CANVAS_WIDTH / 2, // 540
-    y: CANVAS_HEIGHT / 2, // 960
+    x: canvasWidth / 2,
+    y: canvasHeight / 2,
     zoom: 1,
     rotationDeg: 0,
     flipX: false,
@@ -96,20 +115,20 @@ export function normalizeRotationDeg(deg) {
 /**
  * Compute base cover scale so default zoom=1 fills 1080 × 1920 completely.
  */
-export function getPhotoScale(photo, zoom) {
-  const baseScale = Math.max(CANVAS_WIDTH / photo.width, CANVAS_HEIGHT / photo.height);
+export function getPhotoScale(photo, zoom, canvasWidth = CANVAS_WIDTH, canvasHeight = CANVAS_HEIGHT) {
+  const baseScale = Math.max(canvasWidth / photo.width, canvasHeight / photo.height);
   return baseScale * zoom;
 }
 
 /**
- * Render photo behind fixed frame onto a 1080 × 1920 CanvasRenderingContext2D.
+ * Render photo behind fixed frame onto a CanvasRenderingContext2D.
  * No checkerboard, no UI overlays, no watermarks — pure artwork composition.
  */
-export function renderFrameBadgeText(ctx, badgeText) {
+export function renderFrameBadgeText(ctx, badgeText, badgeConfig = FRAME_5_BADGES) {
   if (!badgeText) return;
   const entries = [
-    { text: (badgeText.line1 || '').trim(), cfg: FRAME_5_BADGES.line1, weight: '800' },
-    { text: (badgeText.line2 || '').trim(), cfg: FRAME_5_BADGES.line2, weight: '700' },
+    { text: (badgeText.line1 || '').trim(), cfg: badgeConfig.line1, weight: '800' },
+    { text: (badgeText.line2 || '').trim(), cfg: badgeConfig.line2, weight: '700' },
   ];
 
   for (const item of entries) {
@@ -131,14 +150,16 @@ export function renderFrameBadgeText(ctx, badgeText) {
   }
 }
 
-export function renderComposition(ctx, photo, frameImage, transform, badgeText = null) {
+export function renderComposition(ctx, photo, frameImage, transform, badgeText = null, canvasDims = null) {
+  const cw = canvasDims?.width || CANVAS_WIDTH;
+  const ch = canvasDims?.height || CANVAS_HEIGHT;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  ctx.clearRect(0, 0, cw, ch);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
   if (photo && photo.source) {
-    const s = getPhotoScale(photo, transform.zoom);
+    const s = getPhotoScale(photo, transform.zoom, cw, ch);
     const rad = (transform.rotationDeg * Math.PI) / 180;
 
     ctx.save();
@@ -150,10 +171,11 @@ export function renderComposition(ctx, photo, frameImage, transform, badgeText =
   }
 
   if (frameImage) {
-    ctx.drawImage(frameImage, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.drawImage(frameImage, 0, 0, cw, ch);
   }
   if (badgeText) {
-    renderFrameBadgeText(ctx, badgeText);
+    const badgeCfg = ch === CANVAS_HEIGHT_4X5 ? FRAME_5_BADGES_4X5 : FRAME_5_BADGES;
+    renderFrameBadgeText(ctx, badgeText, badgeCfg);
   }
 }
 
@@ -202,14 +224,16 @@ function getGrayscalePhotoSource(photo) {
  * - Outside colorBox: Black & White (grayscale)
  * - Inside colorBox (cutout window): Full Color
  */
-export function renderSplitColorComposition(ctx, photo, frameImage, transform, colorBox, badgeText = null) {
+export function renderSplitColorComposition(ctx, photo, frameImage, transform, colorBox, badgeText = null, canvasDims = null) {
+  const cw = canvasDims?.width || CANVAS_WIDTH;
+  const ch = canvasDims?.height || CANVAS_HEIGHT;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  ctx.clearRect(0, 0, cw, ch);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
   if (photo && photo.source) {
-    const s = getPhotoScale(photo, transform.zoom);
+    const s = getPhotoScale(photo, transform.zoom, cw, ch);
     const rad = (transform.rotationDeg * Math.PI) / 180;
     const sx = s * (transform.flipX ? -1 : 1);
     const sy = s * (transform.flipY ? -1 : 1);
@@ -236,10 +260,11 @@ export function renderSplitColorComposition(ctx, photo, frameImage, transform, c
   }
 
   if (frameImage) {
-    ctx.drawImage(frameImage, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.drawImage(frameImage, 0, 0, cw, ch);
   }
   if (badgeText) {
-    renderFrameBadgeText(ctx, badgeText);
+    const badgeCfg = ch === CANVAS_HEIGHT_4X5 ? FRAME_5_BADGES_4X5 : FRAME_5_BADGES;
+    renderFrameBadgeText(ctx, badgeText, badgeCfg);
   }
 }
 
@@ -262,14 +287,24 @@ function drawRoundedRectPath(ctx, x, y, w, h, r) {
  * Render 4-slot collage (Frame 3): each slot clips its own photo behind the frame.
  * When showGuides is true (live preview only), draws subtle slot labels & active highlight.
  */
-export function renderCollageComposition(ctx, slots, frameImage, activeSlotIndex, showGuides) {
+export function renderCollageComposition(
+  ctx,
+  slots,
+  frameImage,
+  activeSlotIndex,
+  showGuides,
+  slotDefs = FRAME_3_SLOTS,
+  canvasDims = null,
+) {
+  const cw = canvasDims?.width || CANVAS_WIDTH;
+  const ch = canvasDims?.height || CANVAS_HEIGHT;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  ctx.clearRect(0, 0, cw, ch);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  for (let i = 0; i < FRAME_3_SLOTS.length; i += 1) {
-    const slot = FRAME_3_SLOTS[i];
+  for (let i = 0; i < slotDefs.length; i += 1) {
+    const slot = slotDefs[i];
     const slotState = slots[i];
     if (!slotState || !slotState.photo || !slotState.photo.source) continue;
 
@@ -290,12 +325,12 @@ export function renderCollageComposition(ctx, slots, frameImage, activeSlotIndex
   }
 
   if (frameImage) {
-    ctx.drawImage(frameImage, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.drawImage(frameImage, 0, 0, cw, ch);
   }
 
   if (showGuides) {
-    for (let i = 0; i < FRAME_3_SLOTS.length; i += 1) {
-      const slot = FRAME_3_SLOTS[i];
+    for (let i = 0; i < slotDefs.length; i += 1) {
+      const slot = slotDefs[i];
       const slotState = slots[i];
       const isActive = i === activeSlotIndex;
       const isEmpty = !slotState || !slotState.photo;
@@ -335,12 +370,14 @@ export function renderCollageComposition(ctx, slots, frameImage, activeSlotIndex
  * Verify that the transformed photo covers the frame's primary transparent window.
  * Uses exact inverse transform from canvas coordinates back to photo local coordinates.
  */
-export function checkPhotoCoverage(photo, maskPoints, transform) {
+export function checkPhotoCoverage(photo, maskPoints, transform, canvasDims = null) {
   if (!photo || !photo.source) {
     return { covered: false, uncoveredRatio: 1 };
   }
 
-  const s = getPhotoScale(photo, transform.zoom);
+  const cw = canvasDims?.width || CANVAS_WIDTH;
+  const ch = canvasDims?.height || CANVAS_HEIGHT;
+  const s = getPhotoScale(photo, transform.zoom, cw, ch);
   if (!Number.isFinite(s) || s <= 0) {
     return { covered: false, uncoveredRatio: 1 };
   }
@@ -355,9 +392,9 @@ export function checkPhotoCoverage(photo, maskPoints, transform) {
   if (!maskPoints || maskPoints.length < 2) {
     const corners = [
       [0, 0],
-      [CANVAS_WIDTH, 0],
-      [CANVAS_WIDTH, CANVAS_HEIGHT],
-      [0, CANVAS_HEIGHT],
+      [cw, 0],
+      [cw, ch],
+      [0, ch],
     ];
     for (const [cx, cy] of corners) {
       const dx = cx - transform.x;
@@ -416,21 +453,25 @@ export function exportCompositionPngSync(
   transform,
   colorBox = null,
   badgeText = null,
+  canvasDims = null,
+  slotDefs = FRAME_3_SLOTS,
 ) {
+  const cw = canvasDims?.width || CANVAS_WIDTH;
+  const ch = canvasDims?.height || CANVAS_HEIGHT;
   const exportCanvas = document.createElement('canvas');
-  exportCanvas.width = CANVAS_WIDTH;
-  exportCanvas.height = CANVAS_HEIGHT;
+  exportCanvas.width = cw;
+  exportCanvas.height = ch;
   const ctx = exportCanvas.getContext('2d');
   if (!ctx) {
     throw new Error('Gagal membuat canvas ekspor.');
   }
 
   if (Array.isArray(photoOrSlots)) {
-    renderCollageComposition(ctx, photoOrSlots, frameImage, -1, false);
+    renderCollageComposition(ctx, photoOrSlots, frameImage, -1, false, slotDefs, canvasDims);
   } else if (colorBox) {
-    renderSplitColorComposition(ctx, photoOrSlots, frameImage, transform, colorBox);
+    renderSplitColorComposition(ctx, photoOrSlots, frameImage, transform, colorBox, badgeText, canvasDims);
   } else {
-    renderComposition(ctx, photoOrSlots, frameImage, transform, badgeText);
+    renderComposition(ctx, photoOrSlots, frameImage, transform, badgeText, canvasDims);
   }
 
   const dataUrl = exportCanvas.toDataURL('image/png');
@@ -444,7 +485,7 @@ export function exportCompositionPngSync(
 }
 
 /**
- * Render final 1080 × 1920 PNG Blob on an isolated offscreen export canvas.
+ * Render final PNG Blob on an isolated offscreen export canvas.
  */
 export function exportCompositionPng(
   photoOrSlots,
@@ -452,12 +493,16 @@ export function exportCompositionPng(
   transform,
   colorBox = null,
   badgeText = null,
+  canvasDims = null,
+  slotDefs = FRAME_3_SLOTS,
 ) {
   return new Promise((resolve, reject) => {
     try {
+      const cw = canvasDims?.width || CANVAS_WIDTH;
+      const ch = canvasDims?.height || CANVAS_HEIGHT;
       const exportCanvas = document.createElement('canvas');
-      exportCanvas.width = CANVAS_WIDTH;
-      exportCanvas.height = CANVAS_HEIGHT;
+      exportCanvas.width = cw;
+      exportCanvas.height = ch;
       const ctx = exportCanvas.getContext('2d');
       if (!ctx) {
         reject(new Error('Gagal membuat canvas ekspor.'));
@@ -465,11 +510,11 @@ export function exportCompositionPng(
       }
 
       if (Array.isArray(photoOrSlots)) {
-        renderCollageComposition(ctx, photoOrSlots, frameImage, -1, false);
+        renderCollageComposition(ctx, photoOrSlots, frameImage, -1, false, slotDefs, canvasDims);
       } else if (colorBox) {
-        renderSplitColorComposition(ctx, photoOrSlots, frameImage, transform, colorBox);
+        renderSplitColorComposition(ctx, photoOrSlots, frameImage, transform, colorBox, badgeText, canvasDims);
       } else {
-        renderComposition(ctx, photoOrSlots, frameImage, transform, badgeText);
+        renderComposition(ctx, photoOrSlots, frameImage, transform, badgeText, canvasDims);
       }
 
       exportCanvas.toBlob(

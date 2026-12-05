@@ -7,13 +7,29 @@
  * - genuine alpha transparency + primary photo window mask extraction
  */
 
-import { CANVAS_WIDTH, CANVAS_HEIGHT, MASK_SCALE } from './canvas-engine.js';
+import { CANVAS_WIDTH, CANVAS_HEIGHT, CANVAS_HEIGHT_4X5, MASK_SCALE } from './canvas-engine.js';
 
 const EXPECTED_WIDTH = CANVAS_WIDTH;
 const EXPECTED_HEIGHT = CANVAS_HEIGHT;
-const MASK_W = Math.round(EXPECTED_WIDTH / MASK_SCALE); // 108
-const MASK_H = Math.round(EXPECTED_HEIGHT / MASK_SCALE); // 192
+const EXPECTED_HEIGHT_4X5 = CANVAS_HEIGHT_4X5;
 const MIN_TRANSPARENT_RATIO = 0.03; // At least 3% genuine transparent area for a photo window
+
+let fileBundle4x5Promise = null;
+
+function loadFileBundle4x5() {
+  if (typeof window !== 'undefined' && window.FILE_PROTOCOL_FRAMES_4X5) {
+    return Promise.resolve(window.FILE_PROTOCOL_FRAMES_4X5);
+  }
+  if (fileBundle4x5Promise) return fileBundle4x5Promise;
+  fileBundle4x5Promise = new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = './src/bundle-4x5.js';
+    script.onload = () => resolve(window.FILE_PROTOCOL_FRAMES_4X5 || {});
+    script.onerror = () => resolve({});
+    document.head.appendChild(script);
+  });
+  return fileBundle4x5Promise;
+}
 
 const FALLBACK_SLOTS = [
   { id: 'frame-01', label: 'Frame 1', src: './assets/frames/frame-01.png', width: 1080, height: 1920, enabled: true },
@@ -61,21 +77,23 @@ function loadImage(url) {
  * 2) Finds significant transparent connected components (the photo window(s))
  *    so tiny anti-aliased edge transparency does not falsely trigger coverage warnings.
  */
-function analyzeFrameAlpha(img) {
+function analyzeFrameAlpha(img, expectedWidth = EXPECTED_WIDTH, expectedHeight = EXPECTED_HEIGHT) {
+  const maskW = Math.round(expectedWidth / MASK_SCALE);
+  const maskH = Math.round(expectedHeight / MASK_SCALE);
   const canvas = document.createElement('canvas');
-  canvas.width = MASK_W;
-  canvas.height = MASK_H;
+  canvas.width = maskW;
+  canvas.height = maskH;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) {
     throw new Error('Canvas 2D context tidak tersedia.');
   }
 
-  ctx.clearRect(0, 0, MASK_W, MASK_H);
-  ctx.drawImage(img, 0, 0, MASK_W, MASK_H);
+  ctx.clearRect(0, 0, maskW, maskH);
+  ctx.drawImage(img, 0, 0, maskW, maskH);
 
   let imageData;
   try {
-    imageData = ctx.getImageData(0, 0, MASK_W, MASK_H);
+    imageData = ctx.getImageData(0, 0, maskW, maskH);
   } catch {
     if (window.location.protocol === 'file:') {
       return {
@@ -88,7 +106,7 @@ function analyzeFrameAlpha(img) {
   }
 
   const data = imageData.data;
-  const totalPixels = MASK_W * MASK_H;
+  const totalPixels = maskW * maskH;
   const isTransparent = new Uint8Array(totalPixels);
   let transparentCount = 0;
 
@@ -127,8 +145,8 @@ function analyzeFrameAlpha(img) {
     while (head < tail) {
       const idx = queue[head++];
       pixels.push(idx);
-      const x = idx % MASK_W;
-      const y = (idx - x) / MASK_W;
+      const x = idx % maskW;
+      const y = (idx - x) / maskW;
 
       if (x > 0) {
         const left = idx - 1;
@@ -137,7 +155,7 @@ function analyzeFrameAlpha(img) {
           queue[tail++] = left;
         }
       }
-      if (x < MASK_W - 1) {
+      if (x < maskW - 1) {
         const right = idx + 1;
         if (isTransparent[right] && !visited[right]) {
           visited[right] = 1;
@@ -145,14 +163,14 @@ function analyzeFrameAlpha(img) {
         }
       }
       if (y > 0) {
-        const up = idx - MASK_W;
+        const up = idx - maskW;
         if (isTransparent[up] && !visited[up]) {
           visited[up] = 1;
           queue[tail++] = up;
         }
       }
-      if (y < MASK_H - 1) {
-        const down = idx + MASK_W;
+      if (y < maskH - 1) {
+        const down = idx + maskW;
         if (isTransparent[down] && !visited[down]) {
           visited[down] = 1;
           queue[tail++] = down;
@@ -178,21 +196,21 @@ function analyzeFrameAlpha(img) {
   }
 
   const points = [];
-  for (let y = 0; y < MASK_H; y += 1) {
-    for (let x = 0; x < MASK_W; x += 1) {
-      const idx = y * MASK_W + x;
+  for (let y = 0; y < maskH; y += 1) {
+    for (let x = 0; x < maskW; x += 1) {
+      const idx = y * maskW + x;
       if (!regionSet[idx]) continue;
 
       // Check if interior or border pixel; keep interior points for crisp coverage check
       const isInterior =
         x > 0 &&
-        x < MASK_W - 1 &&
+        x < maskW - 1 &&
         y > 0 &&
-        y < MASK_H - 1 &&
+        y < maskH - 1 &&
         regionSet[idx - 1] &&
         regionSet[idx + 1] &&
-        regionSet[idx - MASK_W] &&
-        regionSet[idx + MASK_W];
+        regionSet[idx - maskW] &&
+        regionSet[idx + maskW];
 
       if (isInterior) {
         points.push((x + 0.5) * MASK_SCALE, (y + 0.5) * MASK_SCALE);
@@ -204,8 +222,8 @@ function analyzeFrameAlpha(img) {
   if (points.length === 0) {
     for (let i = 0; i < totalPixels; i += 1) {
       if (regionSet[i]) {
-        const x = i % MASK_W;
-        const y = (i - x) / MASK_W;
+        const x = i % maskW;
+        const y = (i - x) / maskW;
         points.push((x + 0.5) * MASK_SCALE, (y + 0.5) * MASK_SCALE);
       }
     }
@@ -243,6 +261,8 @@ export async function loadAndValidateFrames() {
       const label =
         typeof item?.label === 'string' && item.label.trim() ? item.label.trim() : `Frame ${index + 1}`;
       const src = typeof item?.src === 'string' ? item.src.trim() : '';
+      const rawSrc4x5 = typeof item?.src4x5 === 'string' ? item.src4x5.trim() : '';
+      const src4x5 = rawSrc4x5 ? resolveAssetUrl(rawSrc4x5) : '';
       const width = Number(item?.width) || EXPECTED_WIDTH;
       const height = Number(item?.height) || EXPECTED_HEIGHT;
       const enabled = item?.enabled !== false;
@@ -304,6 +324,7 @@ export async function loadAndValidateFrames() {
           id,
           label,
           src: resolvedUrl,
+          src4x5,
           width: EXPECTED_WIDTH,
           height: EXPECTED_HEIGHT,
           enabled: true,
@@ -311,6 +332,9 @@ export async function loadAndValidateFrames() {
           reason: '',
           image: img,
           mask: analysis.points,
+          image4x5: null,
+          mask4x5: null,
+          _loading4x5: null,
         };
       } catch (err) {
         return {
@@ -330,4 +354,41 @@ export async function loadAndValidateFrames() {
   );
 
   return results;
+}
+
+/**
+ * Lazily load and validate a frame's 4:5 (1080 × 1350) variant on demand.
+ */
+export async function ensureFrame4x5Loaded(frame) {
+  if (!frame || !frame.src4x5) return null;
+  if (frame.image4x5) return frame.image4x5;
+  if (frame._loading4x5) return frame._loading4x5;
+
+  frame._loading4x5 = (async () => {
+    try {
+      const isFileProtocol = window.location.protocol === 'file:';
+      let inlineDataUrl = null;
+      if (isFileProtocol) {
+        const bundleMap = await loadFileBundle4x5();
+        inlineDataUrl = bundleMap?.[frame.id] || null;
+      }
+      const img = await loadImage(inlineDataUrl || frame.src4x5);
+      if (img.naturalWidth !== EXPECTED_WIDTH || img.naturalHeight !== EXPECTED_HEIGHT_4X5) {
+        return null;
+      }
+      const analysis = analyzeFrameAlpha(img, EXPECTED_WIDTH, EXPECTED_HEIGHT_4X5);
+      if (!analysis.hasAlphaWindow) {
+        return null;
+      }
+      frame.image4x5 = img;
+      frame.mask4x5 = analysis.points;
+      return img;
+    } catch {
+      return null;
+    } finally {
+      frame._loading4x5 = null;
+    }
+  })();
+
+  return frame._loading4x5;
 }

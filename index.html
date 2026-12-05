@@ -272,6 +272,18 @@
               <p id="select-hint" class="sr-only" aria-live="polite">
                 Pilih satu frame untuk melanjutkan.
               </p>
+              <button
+                type="button"
+                id="btn-ratio-toggle-select"
+                class="ratio-icon-btn"
+                aria-pressed="false"
+                title="Opsional: Versi 4:5 (Feed IG)"
+              >
+                <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3.5" y="2.2" width="11" height="13.6" rx="2" />
+                </svg>
+                <span>4:5</span>
+              </button>
               <button type="button" id="btn-continue" class="btn btn--primary btn--lg" disabled>
                 <span>Lanjutkan</span>
                 <svg class="btn__icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -299,6 +311,18 @@
                 <div class="stage-card">
                   <div class="stage-card__meta">
                     <span class="stage-badge" id="editor-frame-label">F1</span>
+                    <button
+                      type="button"
+                      id="btn-ratio-toggle-edit"
+                      class="ratio-icon-btn ratio-icon-btn--compact"
+                      aria-pressed="false"
+                      title="Opsional: Versi 4:5 (Feed IG)"
+                    >
+                      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3.5" y="2.2" width="11" height="13.6" rx="2" />
+                      </svg>
+                      <span>4:5</span>
+                    </button>
                   </div>
 
                   <div
@@ -568,14 +592,14 @@
               <!-- Left: Final Exported Twibbon Preview -->
               <div class="share-preview-col">
                 <div class="share-preview-card">
-                  <div class="share-preview-frame">
+                  <div id="share-preview-frame" class="share-preview-frame">
                     <img
                       id="share-preview-img"
                       class="share-preview-img"
                       alt="Hasil akhir Twibbon Hall of Fame 2027 siap dibagikan"
                     />
                   </div>
-                  <p class="share-preview-note">
+                  <p id="share-preview-note" class="share-preview-note">
                     PNG 1080 × 1920 px · Di perangkat iOS, tekan lama gambar untuk menyimpan.
                   </p>
                 </div>
